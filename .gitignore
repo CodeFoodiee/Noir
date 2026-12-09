@@ -1,0 +1,42 @@
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets and credentials
+.streamlit/secrets.toml
+.env
+.env.*
+!.env.example
+
+# macOS
+.DS_Store
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+
+# Original datasets
+data/tmdb_5000_movies.csv
+data/tmdb_5000_credits.csv
