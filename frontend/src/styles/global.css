@@ -1,0 +1,95 @@
+
+:root {
+    /* Noir colour palette */
+    --background: #0B1016;
+    --surface: #141414;
+    --primary: #D4AF37;
+    --primary-hover: #E5C365;
+
+    --text-primary: #F5F5F5;
+    --text-secondary: #AAAAAA;
+    --text-muted: #808080;
+
+    --border: #333333;
+
+    /* Layout */
+    --max-width: 1400px;
+    --header-height: 80px;
+    --search-height: 52px;
+    --search-radius: 26px;
+    --hero-radius: 30px;
+
+    /* Animations */
+    --transition-duration: 2000ms;
+    --transition-easing: cubic-bezier(0.65, 0, 0.22, 1);
+    --hover-duration: 300ms;
+
+    font-family: "Inter", -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+
+    color-scheme: dark;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: #444444 var(--background);
+}
+
+body {
+    background: var(--background);
+    color: var(--text-primary);
+    min-width: 320px;
+    min-height: 100vh;
+
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+    min-height: 100vh;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+}
+
+::selection {
+    background: var(--primary);
+    color: #000000;
+}
+
+.container {
+    width: calc(100% - 64px);
+    max-width: var(--max-width);
+    margin-inline: auto;
+}
+
+@media (max-width: 768px) {
+    .container {
+        width: calc(100% - 32px);
+    }
+}
