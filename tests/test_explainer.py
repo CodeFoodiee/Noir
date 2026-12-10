@@ -1,5 +1,5 @@
 
-from src.explainer import (
+from backend.services.explainer import (
     find_common_features,
     explain_recommendation
 )
