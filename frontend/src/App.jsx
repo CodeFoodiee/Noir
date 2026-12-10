@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { LoaderCircle, AlertCircle } from "lucide-react";
 
@@ -13,6 +13,8 @@ import Footer from "./components/Footer";
 import { discoverMovie } from "./services/api";
 
 import "./App.css";
+import "./styles/animations.css";
+import About from "./components/About.jsx";
 
 
 export default function App() {
@@ -37,6 +39,75 @@ export default function App() {
 
     const isDiscoveryMode = selectedMovie !== null;
 
+
+    // The form stays mounted in a single fixed layer. Empty slots define
+    // its exact home and header geometry without cloning or reparenting it.
+    const homeSlot = useRef(null);
+    const dockSlot = useRef(null);
+    const searchLayer = useRef(null);
+    const previousMode = useRef(null);
+    const flight = useRef(null);
+    const flightEnd = useRef(0);
+    const docked = isDiscoveryMode;
+
+    useLayoutEffect(() => {
+        const layer = searchLayer.current;
+        const target = docked ? dockSlot.current : homeSlot.current;
+        if (!layer || !target || page !== "discover") {
+            flight.current?.cancel();
+            flight.current = null;
+            previousMode.current = null;
+            return;
+        }
+
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const modeChanged = previousMode.current !== null &&
+            previousMode.current !== docked;
+        previousMode.current = docked;
+        const geometry = (rect) => ({
+            left: `${rect.left}px`,
+            top: `${rect.top}px`,
+            width: `${rect.width}px`,
+        });
+        let lastTarget = null;
+
+        function place(duration = 0) {
+            const end = target.getBoundingClientRect();
+            if (!end.width) return;
+            const next = geometry(end);
+            if (lastTarget && Object.keys(next).every(k => next[k] === lastTarget[k])) return;
+            lastTarget = next;
+            const start = geometry(layer.getBoundingClientRect());
+            flight.current?.cancel();
+            flight.current = null;
+            Object.assign(layer.style, next);
+            layer.style.visibility = "visible";
+            if (duration > 0 && !reduced) {
+                const animation = layer.animate([start, next], {
+                    duration,
+                    easing: "cubic-bezier(0.65, 0, 0.22, 1)",
+                });
+                flight.current = animation;
+                animation.onfinish = () => {
+                    if (flight.current === animation) flight.current = null;
+                };
+            }
+        }
+
+        flightEnd.current = modeChanged && !reduced ? performance.now() + 1500 : 0;
+        place(modeChanged ? 1500 : 0);
+        const update = () => place(Math.max(0, flightEnd.current - performance.now()));
+        const observer = new ResizeObserver(update);
+        observer.observe(target);
+        if (target.parentElement) observer.observe(target.parentElement);
+        window.addEventListener("resize", update);
+        window.addEventListener("scroll", update, { passive: true });
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("resize", update);
+            window.removeEventListener("scroll", update);
+        };
+    }, [docked, page]);
 
     // Fetch recommendations when the movie
     // or recommendation count changes
@@ -101,7 +172,7 @@ export default function App() {
 
         window.scrollTo({
             top: 0,
-            behavior: "smooth",
+            behavior: "instant",
         });
 
     }
@@ -132,70 +203,40 @@ export default function App() {
 
         window.scrollTo({
             top: 0,
-            behavior: "smooth",
+            behavior: "instant",
         });
 
     }
 
 
     return (
-        <div
-            className={`noir-app ${
-                isDiscoveryMode ? "discovery-active" : ""
-            }`}
-        >
+        <div className={`noir-app ${isDiscoveryMode && page === "discover" ? "discovery-active" : ""}`}>
+            <Navbar page={page} onNavigate={setPage} onHome={goHome} dockRef={dockSlot} />
 
-            <Navbar
-                page={page}
-                onNavigate={setPage}
-                onHome={goHome}
-            />
+            <main className="container persistent-home" hidden={page !== "discover"}
+                inert={isDiscoveryMode || page !== "discover"}>
+                <section className="landing">
+                    <div className="search-heading">
+                        <div className="search-eyebrow">A NEW WAY TO EXPERIENCE CINEMA</div>
+                        <h1 className="search-title">Find your next favourite.</h1>
+                        <p className="search-description">Discover extraordinary films inspired by the ones you love.</p>
+                    </div>
+                    <div className="home-search-slot" ref={homeSlot} aria-hidden="true" />
+                </section>
+            </main>
 
+            <AnimatePresence>
+                {page === "discover" && isDiscoveryMode && (
+                    <motion.main
+                        key="discovery"
+                        className="discovery-layout"
+                        initial={{ opacity: 1 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 1.5, ease: [0.65, 0, 0.22, 1] }}
+                    >
 
-            {page === "discover" ? (
-
-                !isDiscoveryMode ? (
-
-                    /* Original Homepage */
-
-                    <main className="container">
-
-                        <section className="landing">
-
-                            <div className="search-heading">
-
-                                <div className="search-eyebrow">
-                                    A NEW WAY TO EXPERIENCE CINEMA
-                                </div>
-
-                                <h1 className="search-title">
-                                    Find your next favourite.
-                                </h1>
-
-                                <p className="search-description">
-                                    Discover extraordinary films inspired
-                                    by the ones you love.
-                                </p>
-
-                            </div>
-
-                            <SearchBar
-                                query={query}
-                                onQueryChange={setQuery}
-                                onDiscover={handleDiscover}
-                            />
-
-                        </section>
-
-                    </main>
-
-                ) : (
-
-                    /* Movie Discovery Interface */
-
-                    <main className="discovery-layout">
-
-                        <AnimatePresence>
+                        <AnimatePresence propagate>
 
                             <Sidebar
                                 key="preferences"
@@ -216,19 +257,8 @@ export default function App() {
                             className="discovery-content"
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.8 }}
+                            transition={{ duration: 1.5, ease: [0.65, 0, 0.22, 1] }}
                         >
-
-                            <div className="discovery-search">
-
-                                <SearchBar
-                                    query={query}
-                                    onQueryChange={setQuery}
-                                    onDiscover={handleDiscover}
-                                />
-
-                            </div>
-
 
                             {/* Initial loading state */}
 
@@ -354,34 +384,20 @@ export default function App() {
 
                         </motion.div>
 
-                    </main>
+                    </motion.main>
+                )}
+            </AnimatePresence>
 
-                )
-
-            ) : (
-
-                /* About Page */
-
+            {page === "about" && (
                 <main className="container">
-
-                    <section className="about-page">
-
-                        <h1>NOIR.</h1>
-
-                        <p>
-                            An intelligent movie discovery platform
-                            powered by machine learning.
-                        </p>
-
-                    </section>
-
+                    <About />
                 </main>
-
             )}
 
-
+            <div ref={searchLayer} className="persistent-search" hidden={page !== "discover"}>
+                <SearchBar query={query} onQueryChange={setQuery} onDiscover={handleDiscover} />
+            </div>
             <Footer />
-
         </div>
     );
 }

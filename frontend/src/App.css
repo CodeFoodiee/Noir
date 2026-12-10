@@ -1339,3 +1339,12 @@
         font-size: 22px;
     }
 }
+
+.search-input-wrapper {
+    cursor: text;
+}
+
+.search-icon,
+.search-chevron {
+    cursor: pointer;
+}

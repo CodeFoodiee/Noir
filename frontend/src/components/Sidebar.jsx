@@ -18,7 +18,7 @@ export default function Sidebar({
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: -300, opacity: 0 }}
             transition={{
-                duration: 2,
+                duration: 1.5,
                 ease: [0.65, 0, 0.22, 1],
             }}
         >

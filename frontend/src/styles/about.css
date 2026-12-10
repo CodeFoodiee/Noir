@@ -1,0 +1,477 @@
+
+/* ==================================
+   NOIR ABOUT PAGE
+   ================================== */
+
+.noir-about {
+    width: 100%;
+    max-width: 1200px;
+
+    margin: 0 auto;
+    padding: 80px 0 60px;
+}
+
+
+/* ==================================
+   INTRODUCTION
+   ================================== */
+
+.about-introduction {
+    text-align: center;
+    margin-bottom: 80px;
+}
+
+.about-eyebrow {
+    color: var(--primary);
+
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 5px;
+
+    margin-bottom: 28px;
+}
+
+.about-introduction h1 {
+    color: var(--text-primary);
+
+    font-size: clamp(32px, 5vw, 64px);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -2px;
+}
+
+.about-introduction h1 span {
+    display: block;
+
+    color: var(--primary);
+
+    margin-top: 10px;
+}
+
+.about-introduction > p {
+    max-width: 750px;
+    margin: 28px auto 0;
+
+    color: var(--text-secondary);
+
+    font-size: 17px;
+    line-height: 1.9;
+}
+
+
+/* ==================================
+   CORE FEATURES
+   ================================== */
+
+.about-features {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: 24px;
+    margin-bottom: 90px;
+}
+
+.about-feature-card {
+    background: var(--surface);
+
+    border: 1px solid #FFFFFF15;
+    border-radius: 18px;
+
+    padding: 36px 28px;
+
+    text-align: center;
+
+    transition:
+        border-color 300ms ease,
+        transform 300ms ease,
+        box-shadow 300ms ease;
+}
+
+.about-feature-card > svg {
+    color: var(--primary);
+    margin-bottom: 24px;
+}
+
+.about-feature-card h2 {
+    font-size: 23px;
+    font-weight: 600;
+
+    margin-bottom: 14px;
+}
+
+.about-feature-card p {
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--text-secondary);
+}
+
+.about-feature-card:hover {
+    transform: translateY(-5px);
+
+    border-color: #D4AF3760;
+
+    box-shadow: 0 10px 40px #00000030;
+}
+
+
+/* ==================================
+   SECTION HEADINGS
+   ================================== */
+
+.about-section {
+    border-top: 1px solid #FFFFFF15;
+
+    padding-top: 60px;
+    margin-bottom: 80px;
+}
+
+.about-section-label {
+    font-size: 11px;
+    font-weight: 600;
+
+    letter-spacing: 4px;
+    color: var(--primary);
+
+    margin-bottom: 18px;
+}
+
+.about-section > h2 {
+    font-size: clamp(26px, 3.5vw, 40px);
+    font-weight: 600;
+    letter-spacing: -1px;
+
+    margin-bottom: 16px;
+}
+
+.about-section-description {
+    color: var(--text-secondary);
+
+    font-size: 15px;
+    line-height: 1.8;
+
+    margin-bottom: 40px;
+}
+
+
+/* ==================================
+   MACHINE LEARNING WORKFLOW
+   ================================== */
+
+.about-workflow {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.workflow-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.workflow-card {
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+    gap: 24px;
+    padding: 26px;
+
+    background: var(--surface);
+
+    border: 1px solid #FFFFFF15;
+    border-radius: 14px;
+
+    transition: border-color 300ms ease;
+}
+
+.workflow-card:hover {
+    border-color: #D4AF3760;
+}
+
+.workflow-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+
+    color: var(--primary);
+    background: #D4AF3710;
+
+    border: 1px solid #D4AF3730;
+    border-radius: 12px;
+}
+
+.workflow-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.workflow-text h3 {
+    font-size: 18px;
+    font-weight: 600;
+
+    margin-bottom: 8px;
+}
+
+.workflow-text p {
+    font-size: 14px;
+    line-height: 1.7;
+
+    color: var(--text-secondary);
+}
+
+.workflow-number {
+    font-size: 32px;
+    font-weight: 700;
+
+    color: #D4AF3740;
+}
+
+.workflow-arrow {
+    color: var(--primary);
+
+    margin: 16px 0;
+}
+
+
+/* ==================================
+   TECHNOLOGY STACK
+   ================================== */
+
+.technology-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: 18px;
+}
+
+.technology-card {
+    background: var(--surface);
+
+    border: 1px solid #FFFFFF15;
+    border-radius: 12px;
+
+    padding: 26px;
+    text-align: center;
+
+    transition:
+        border-color 300ms ease,
+        transform 300ms ease;
+}
+
+.technology-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-3px);
+}
+
+.technology-card h3 {
+    font-size: 19px;
+    font-weight: 600;
+
+    margin-bottom: 10px;
+}
+
+.technology-card span {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+
+/* ==================================
+   DEVELOPER SECTION
+   ================================== */
+
+.about-developer {
+    text-align: center;
+
+    border-top: 1px solid #FFFFFF15;
+
+    padding: 70px 20px 20px;
+}
+
+.about-developer > svg {
+    color: var(--primary);
+    margin-bottom: 24px;
+}
+
+.about-developer > p:first-of-type {
+    font-size: 11px;
+    letter-spacing: 4px;
+
+    color: var(--text-secondary);
+}
+
+.about-developer h2 {
+    font-size: clamp(38px, 5vw, 58px);
+    font-weight: 700;
+    letter-spacing: -1.5px;
+
+    color: var(--primary);
+
+    margin: 20px 0;
+}
+
+.about-version {
+    font-size: 12px;
+    letter-spacing: 3px;
+
+    color: var(--text-muted);
+}
+
+.developer-description {
+    max-width: 500px;
+    margin: 24px auto 0;
+
+    font-size: 14px;
+    line-height: 1.8;
+
+    color: var(--text-secondary);
+}
+
+
+/* ==================================
+   RESPONSIVE DESIGN
+   ================================== */
+
+@media (max-width: 768px) {
+
+    .noir-about {
+        padding: 50px 0 40px;
+    }
+
+    .about-introduction {
+        margin-bottom: 50px;
+    }
+
+    .about-introduction h1 {
+        letter-spacing: -1px;
+    }
+
+    .about-introduction > p {
+        font-size: 15px;
+    }
+
+    .about-features {
+        grid-template-columns: 1fr;
+        gap: 16px;
+
+        margin-bottom: 50px;
+    }
+
+    .about-section {
+        padding-top: 40px;
+        margin-bottom: 50px;
+    }
+
+    .technology-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .workflow-card {
+        padding: 20px;
+        gap: 16px;
+    }
+
+    .workflow-number {
+        display: none;
+    }
+
+    .workflow-icon {
+        width: 46px;
+        height: 46px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .about-eyebrow {
+        font-size: 10px;
+        letter-spacing: 3px;
+    }
+
+    .workflow-text h3 {
+        font-size: 15px;
+    }
+
+    .workflow-text p {
+        font-size: 12px;
+    }
+
+    .technology-card {
+        padding: 20px 12px;
+    }
+
+    .technology-card h3 {
+        font-size: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .about-feature-card,
+    .technology-card,
+    .workflow-card {
+        transition: none;
+    }
+
+    .about-feature-card:hover,
+    .technology-card:hover {
+        transform: none;
+    }
+}
+
+/* ==================================
+   TMDB ATTRIBUTION
+   ================================== */
+
+.tmdb-attribution {
+    text-align: center;
+
+    border-top: 1px solid #FFFFFF15;
+
+    padding: 60px 20px;
+    margin-bottom: 20px;
+}
+
+.tmdb-attribution h2 {
+    font-size: clamp(26px, 3.5vw, 36px);
+    font-weight: 600;
+    letter-spacing: -1px;
+
+    margin-bottom: 32px;
+}
+
+.tmdb-logo {
+    display: block;
+
+    width: 130px;
+    max-width: 100%;
+    height: auto;
+
+    margin: 0 auto 28px;
+
+    transition: opacity 300ms ease;
+}
+
+.tmdb-logo:hover {
+    opacity: 0.8;
+}
+
+.tmdb-attribution p {
+    max-width: 600px;
+
+    margin: 0 auto 16px;
+
+    font-size: 14px;
+    line-height: 1.8;
+
+    color: var(--text-secondary);
+}
+
+.tmdb-attribution .tmdb-disclaimer {
+    font-size: 13px;
+    color: var(--text-secondary);
+}

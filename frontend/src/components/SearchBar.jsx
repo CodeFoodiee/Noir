@@ -27,6 +27,7 @@ export default function SearchBar({
     const [activeIndex, setActiveIndex] = useState(-1);
 
     const searchRef = useRef(null);
+    const inputRef = useRef(null);
     const listId = useId();
 
     const debouncedQuery = useDebounce(query, 300);
@@ -185,7 +186,9 @@ export default function SearchBar({
         >
             <div className="search-container" ref={searchRef}>
 
-                <div className="search-input-wrapper">
+                <div className="search-input-wrapper"
+                onClick={() => inputRef.current?.focus()}
+                >
 
                     <Search
                         size={19}
@@ -193,6 +196,7 @@ export default function SearchBar({
                     />
 
                     <input
+                        ref={inputRef}
                         type="text"
                         value={query}
                         onChange={handleQueryChange}

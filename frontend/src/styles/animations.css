@@ -1,0 +1,64 @@
+/* Persistent search flight — original homepage rules remain in App.css. */
+.noir-app {
+    --transition-duration: 1500ms;
+    --transition-easing: cubic-bezier(0.65, 0, 0.22, 1);
+    position: relative;
+}
+.navbar-inner { gap: 24px; }
+.navbar-logo, .navbar-links { flex-shrink: 0; }
+.navbar-search-slot { flex: 1; min-width: 0; height: var(--search-height); }
+.home-search-slot {
+    width: 100%;
+    max-width: 1100px;
+    height: var(--search-height);
+    margin-top: 20px;
+    flex-shrink: 0;
+}
+.persistent-search {
+    position: fixed;
+    z-index: 200;
+    visibility: hidden;
+}
+.persistent-search .movie-search { margin-top: 0; }
+.persistent-search .search-dropdown { max-height: min(340px, 40dvh); }
+.noir-app > main.persistent-home {
+    opacity: 1;
+    transition: opacity var(--transition-duration) var(--transition-easing);
+}
+.noir-app > main.persistent-home[hidden], .persistent-search[hidden] { display: none; }
+.noir-app.discovery-active > main.persistent-home {
+    position: absolute;
+    top: calc(32px + var(--header-height));
+    left: 50%;
+    transform: translateX(-50%);
+    height: calc(100dvh - 32px - var(--header-height) - 64px);
+    opacity: 0;
+    pointer-events: none;
+}
+/* On reverse, keep exiting content out of the homepage's flex layout. */
+.noir-app:not(.discovery-active) > main.discovery-layout {
+    position: absolute;
+    top: calc(32px + var(--header-height));
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+/* Avoid horizontal page overflow during sidebar entrance. */
+html { overflow-x: clip; }
+@media (max-width: 768px) {
+    .navbar-inner { gap: 12px; }
+    .discovery-active .navbar-inner { flex-wrap: wrap; padding-bottom: 12px; }
+    .discovery-active .navbar-search-slot { order: 3; flex: 0 0 100%; }
+    .navbar-search-slot { height: var(--search-height); }
+    .discovery-active .navbar-logo { margin-right: auto; }
+}
+@media (max-width: 480px) {
+    .home-search-slot { height: calc(2 * var(--search-height) + 10px); }
+    .discovery-active .persistent-search .movie-search { flex-direction: row; }
+    .discovery-active .persistent-search .search-container { flex: 1; width: auto; }
+    .discovery-active .persistent-search .discover-button { flex: none; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .noir-app { --transition-duration: 0ms; }
+    .noir-app > main.persistent-home { transition: none; }
+}
