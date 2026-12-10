@@ -125,7 +125,7 @@ def get_ranked_recommendations(movie_id: int):
         movie_id,
         app.state.movies,
         app.state.vectors,
-        top_n=20
+        top_n=40
     )
 
 
@@ -133,7 +133,7 @@ def get_ranked_recommendations(movie_id: int):
 @app.get("/api/recommendations/{movie_id}")
 def get_recommendations(
     movie_id: int,
-    top_n: int = Query(5, ge=1, le=20)
+    top_n: int = Query(5, ge=1, le=40)
 ):
 
     movies = app.state.movies
@@ -213,7 +213,7 @@ def get_movie_details(movie_id: int):
 @app.get("/api/discover/{movie_id}")
 def discover_movie(
     movie_id: int,
-    top_n: int = Query(5, ge=1, le=20),
+    top_n: int = Query(5, ge=1, le=40),
     include_explanations: bool = True
 ):
 

@@ -79,7 +79,7 @@ def test_case_insensitive_search(client):
 
 
 # Test recommendation counts
-@pytest.mark.parametrize("count", [5, 10, 15, 20])
+@pytest.mark.parametrize("count", [5, 10, 15, 20, 25, 35, 40])
 def test_recommendation_count(client, count):
 
     response = client.get(
@@ -188,7 +188,7 @@ def test_invalid_movie(client):
 
 
 # Test invalid recommendation count
-@pytest.mark.parametrize("count", [0, 25])
+@pytest.mark.parametrize("count", [0, 41])
 def test_invalid_count(client, count):
 
     response = client.get(

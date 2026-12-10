@@ -31,7 +31,7 @@ Version 2 separates the machine learning and API layer from the presentation lay
 - TF-IDF vectorization and cosine similarity ranking.
 - Live movie search with debounced suggestions.
 - Cinematic hero banners and a 1.5-second search transition.
-- Adjustable recommendation count (5–20).
+- Adjustable recommendation count (5–40).
 - Optional similarity scores and metadata-based explanations.
 - TMDB posters, backdrops, ratings, genres and movie descriptions.
 - Concurrent metadata requests, retry handling and server-side caching.

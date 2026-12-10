@@ -51,7 +51,7 @@ export default function Sidebar({
                     id="recommendation-count"
                     type="range"
                     min="5"
-                    max="20"
+                    max="40"
                     step="5"
                     value={topN}
                     onChange={(event) =>
@@ -59,7 +59,7 @@ export default function Sidebar({
                     }
                     className="recommendation-slider"
                     style={{
-                        "--progress": `${((topN - 5) / 15) * 100}%`,
+                        "--progress": `${((topN - 5) / (40-5)) * 100}%`,    // ((topN - min) / (max-min)) * 100
                     }}
                 />
 
@@ -68,6 +68,10 @@ export default function Sidebar({
                     <span>10</span>
                     <span>15</span>
                     <span>20</span>
+                    <span>25</span>
+                    <span>30</span>
+                    <span>35</span>
+                    <span>40</span>
                 </div>
 
             </div>
