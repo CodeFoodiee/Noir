@@ -32,6 +32,109 @@ export default function SearchBar({
 
     const debouncedQuery = useDebounce(query, 300);
 
+    const [dropdownLayout, setDropdownLayout] = useState({
+    maxHeight: 340,
+    direction: "down",
+});
+
+useEffect(() => {
+    if (!isOpen) return;
+
+    function updateDropdownLayout() {
+        const wrapper = searchRef.current?.querySelector(
+            ".search-input-wrapper"
+        );
+
+        if (!wrapper) return;
+
+        const rect = wrapper.getBoundingClientRect();
+
+        const viewport = window.visualViewport;
+        const viewportTop = viewport?.offsetTop ?? 0;
+        const viewportBottom =
+            viewportTop + (viewport?.height ?? window.innerHeight);
+
+        const spaceBelow = viewportBottom - rect.bottom - 20;
+        const spaceAbove = rect.top - viewportTop - 20;
+
+        const openUpward =
+            spaceBelow < 220 && spaceAbove > spaceBelow;
+
+        setDropdownLayout({
+            direction: openUpward ? "up" : "down",
+            maxHeight: Math.max(
+                0,
+                Math.min(
+                    340,
+                    openUpward ? spaceAbove : spaceBelow
+                )
+            ),
+        });
+    }
+
+    updateDropdownLayout();
+
+    window.addEventListener("resize", updateDropdownLayout);
+    window.addEventListener("scroll", updateDropdownLayout);
+
+    window.visualViewport?.addEventListener(
+        "resize",
+        updateDropdownLayout
+    );
+
+    window.visualViewport?.addEventListener(
+        "scroll",
+        updateDropdownLayout
+    );
+
+    return () => {
+        window.removeEventListener("resize", updateDropdownLayout);
+        window.removeEventListener("scroll", updateDropdownLayout);
+
+        window.visualViewport?.removeEventListener(
+            "resize",
+            updateDropdownLayout
+        );
+
+        window.visualViewport?.removeEventListener(
+            "scroll",
+            updateDropdownLayout
+        );
+    };
+
+}, [isOpen]);
+    
+// Smooth keyboard navigation inside suggestions
+useEffect(() => {
+    if (!isOpen || activeIndex < 0) return;
+
+    const activeOption = document.getElementById(
+        `${listId}-${activeIndex}`
+    );
+
+    const dropdown = searchRef.current?.querySelector(
+        ".search-dropdown"
+    );
+
+    if (!activeOption || !dropdown) return;
+
+    const optionRect = activeOption.getBoundingClientRect();
+    const dropdownRect = dropdown.getBoundingClientRect();
+
+    if (optionRect.bottom > dropdownRect.bottom) {
+        dropdown.scrollBy({
+            top: optionRect.bottom - dropdownRect.bottom + 8,
+            behavior: "smooth",
+        });
+    } else if (optionRect.top < dropdownRect.top) {
+        dropdown.scrollBy({
+            top: optionRect.top - dropdownRect.top - 8,
+            behavior: "smooth",
+        });
+    }
+
+}, [activeIndex, isOpen, listId]);
+
 
     // Retrieve movie suggestions
     useEffect(() => {
@@ -145,7 +248,14 @@ export default function SearchBar({
             suggestions[activeIndex]
         ) {
             event.preventDefault();
-            selectMovie(suggestions[activeIndex]);
+            
+            const movie = suggestions[activeIndex];
+
+            selectMovie(movie);
+            inputRef.current?.blur();
+            onDiscover(movie);
+
+            return;
         }
 
         if (event.key === "Escape") {
@@ -169,6 +279,9 @@ export default function SearchBar({
         }
 
         setIsOpen(false);
+        if (window.matchMedia("(max-width: 768px)").matches) {
+            inputRef.current?.blur();
+        }
         onDiscover(selectedMovie);
     }
 
@@ -208,6 +321,7 @@ export default function SearchBar({
                         }}
                         placeholder="Search for your favourite movie..."
                         autoComplete="off"
+                        enterKeyHint="search"
                         role="combobox"
                         aria-label="Search for a movie"
                         aria-autocomplete="list"
@@ -240,12 +354,25 @@ export default function SearchBar({
                 <AnimatePresence>
                     {showDropdown && (
                         <motion.div
-                            className="search-dropdown"
-                            initial={{ opacity: 0, y: -8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -8 }}
-                            transition={{ duration: 0.2 }}
-                        >
+    className={`search-dropdown ${
+        dropdownLayout.direction === "up"
+            ? "opens-upward"
+            : ""
+    }`}
+    style={{
+        maxHeight: dropdownLayout.maxHeight,
+    }}
+    initial={{
+        opacity: 0,
+        y: dropdownLayout.direction === "up" ? 8 : -8,
+    }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{
+        opacity: 0,
+        y: dropdownLayout.direction === "up" ? 8 : -8,
+    }}
+    transition={{ duration: 0.2 }}
+>
                             <div id={listId} role="listbox">
 
                                 {isSearching ? (
@@ -274,7 +401,7 @@ export default function SearchBar({
                                                     ? "highlighted"
                                                     : ""
                                             }`}
-                                            onMouseEnter={() =>
+                                            onMouseMove={() =>
                                                 setActiveIndex(index)
                                             }
                                             onMouseDown={(event) =>

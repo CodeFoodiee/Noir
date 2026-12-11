@@ -15,6 +15,7 @@ import { discoverMovie } from "./services/api";
 import "./App.css";
 import "./styles/animations.css";
 import About from "./components/About.jsx";
+import "./styles/responsive.css";
 
 
 export default function App() {

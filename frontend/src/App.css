@@ -1348,3 +1348,24 @@
 .search-chevron {
     cursor: pointer;
 }
+
+.search-dropdown {
+    overscroll-behavior: contain;
+    scroll-padding-block: 8px;
+}
+
+.search-option {
+    transition:
+        background 100ms ease,
+        color 100ms ease;
+}
+
+.search-dropdown.opens-upward {
+    top: auto;
+    bottom: calc(100% + 10px);
+}
+
+.search-dropdown {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}

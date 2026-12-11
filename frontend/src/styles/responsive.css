@@ -1,0 +1,114 @@
+/* Mobile refinements. Desktop layout and search flight remain unchanged. */
+.mobile-preferences-toggle { display: none; }
+
+@media (max-width: 768px) {
+    .preferences-sidebar .sidebar-heading { display: none; }
+    .preferences-sidebar { padding: 0 16px; overflow: visible; }
+    .mobile-preferences-toggle {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 52px;
+        border: 0;
+        background: transparent;
+        color: var(--text-primary);
+        font-size: 16px;
+        font-weight: 600;
+        text-align: left;
+    }
+    .mobile-preferences-toggle span { flex: 1; }
+    .mobile-preferences-toggle svg { color: var(--primary); flex-shrink: 0; }
+    .mobile-preferences-toggle svg:last-child { transition: transform 1000ms ease; }
+    .mobile-preferences-toggle[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+    .preferences-panel {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 1000ms ease;
+    }
+    .preferences-panel-inner { min-height: 0; overflow: hidden; visibility: hidden; }
+    .preferences-panel.is-expanded { grid-template-rows: 1fr; }
+    .preferences-panel.is-expanded .preferences-panel-inner { visibility: visible; }
+    .preferences-panel-inner .sidebar-version { padding-bottom: 20px; }
+    .preferences-sidebar .sidebar-divider { margin: 20px 0; }
+    .preferences-sidebar .preference-toggle { min-height: 44px; margin: 8px 0; }
+    .preferences-sidebar .preference-group { margin-bottom: 16px; }
+    .preferences-sidebar .recommendation-slider {
+        height: 30px;
+        background: transparent;
+    }
+    .recommendation-slider::-webkit-slider-runnable-track {
+        height: 5px;
+        border-radius: 10px;
+        background: linear-gradient(to right, var(--primary) var(--progress), #333 var(--progress));
+    }
+    .recommendation-slider::-webkit-slider-thumb { margin-top: -6px; }
+    .recommendation-slider::-moz-range-track {
+        height: 5px;
+        border-radius: 10px;
+        background: linear-gradient(to right, var(--primary) var(--progress), #333 var(--progress));
+    }
+    .preferences-sidebar .slider-labels { margin-top: 2px; font-size: 10px; }
+    .nav-link, .navbar-logo { min-height: 44px; }
+    .nav-link:focus:not(:focus-visible), .navbar-logo:focus:not(:focus-visible) { outline: none; }
+    .search-input-wrapper input { font-size: 16px; }
+    .search-option { min-height: 44px; overflow-wrap: anywhere; }
+    .persistent-search .search-dropdown { max-height: min(280px, 35dvh); overscroll-behavior: contain; }
+    .search-title { letter-spacing: -1.2px; }
+    .search-description { font-size: 15px; }
+    .noir-hero { margin-bottom: 10px; }
+    .hero-overlay {
+        background: linear-gradient(90deg, rgba(0,0,0,.88), rgba(0,0,0,.45)),
+                    linear-gradient(0deg, rgba(0,0,0,.92), transparent 85%);
+    }
+    .hero-overview { color: #e0e0e0; }
+    .hero-title, .explanation-tag, .movie-poster-placeholder span { overflow-wrap: anywhere; }
+    .hero-metadata { gap: 12px; }
+    .hero-link, .movie-about summary, .explanation-button { min-height: 44px; }
+    .recommendations-header { margin-top: 22px; margin-bottom: 18px; gap: 10px; }
+    .recommendations-count { flex-shrink: 0; }
+    .explanation-button svg { flex-shrink: 0; }
+    .recommendations-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+    .navbar-inner { gap: 8px; }
+    .navbar-links { gap: 10px; }
+    .nav-link { gap: 5px; font-size: 13px; }
+    .navbar-logo { font-size: 24px; letter-spacing: 4px; }
+    .navbar-search-slot { min-width: 0; }
+    .search-title { font-size: clamp(28px, 8vw, 36px); }
+    .search-eyebrow { font-size: 10px; letter-spacing: 2px; }
+    .hero-content { padding: 22px; }
+    .hero-title { font-size: 30px; }
+    .hero-label { letter-spacing: 2px; }
+    .hero-genre { padding: 5px 9px; }
+    .recommendations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .explanation-button { padding: 10px 8px; gap: 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .preferences-panel, .mobile-preferences-toggle svg:last-child { transition: none; }
+}
+
+/* Compact mobile header */
+
+@media (max-width: 768px) {
+    .noir-app {
+        padding-top: 8px;
+    }
+
+    .navbar-inner {
+        min-height: 64px;
+    }
+}
+
+@media (max-width: 360px) {
+    .landing {
+        padding: 20px 0 30px;
+    }
+
+    .footer {
+        padding: 16px 0;
+    }
+}
