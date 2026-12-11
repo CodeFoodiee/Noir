@@ -29,8 +29,8 @@ export async function searchMovies(query, signal) {
 
 
 // Get movie details
-export async function getMovieDetails(movieId) {
-    const response = await api.get(`/movies/${movieId}`);
+export async function getMovieDetails(movieId, signal) {
+    const response = await api.get(`/movies/${movieId}`,{ signal,});
 
     return response.data;
 }
@@ -41,12 +41,14 @@ export async function discoverMovie(
     movieId,
     topN = 5,
     includeExplanations = true,
-    signal
+    signal,
+    includeSelectedDetails=true
 ) {
     const response = await api.get(`/discover/${movieId}`, {
         params: {
             top_n: topN,
             include_explanations: includeExplanations,
+            include_Selected_Details: includeSelectedDetails,
         },
         signal,
     });

@@ -1,12 +1,12 @@
 
-import { useState } from "react";
+import { useState, memo } from "react";
 import { Star, Film, ChevronDown } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 
 import Explanation from "./Explanation";
 
 
-export default function MovieCard({
+function MovieCard({
     movie,
     showScores,
     showExplanations,
@@ -14,6 +14,7 @@ export default function MovieCard({
 }) {
 
     const [imageError, setImageError] = useState(false);
+    const [aboutOpen, setAboutOpen] = useState(false);
 
     const details = movie.details || {};
 
@@ -36,6 +37,7 @@ export default function MovieCard({
                         src={details.poster}
                         alt={`${movie.title} poster`}
                         loading="lazy"
+                        decoding="async"
                         onError={() => setImageError(true)}
                     />
                 ) : (
@@ -83,19 +85,49 @@ export default function MovieCard({
                 </div>
             )}
 
-            <details className="movie-about">
+            <div className="movie-about">
 
-                <summary>
-                    About
-                    <ChevronDown size={14} />
-                </summary>
+            <button
+            type="button"
+            className="movie-about-button"
+            aria-expanded={aboutOpen}
+            onClick={() => setAboutOpen(previous => !previous)}
+            >
+            About
 
-                <p>
-                    {details.overview ||
-                        "Movie information is currently unavailable."}
-                </p>
+            <motion.span
+                animate={{ rotate: aboutOpen ? 180 : 0 }}
+                transition={{
+                    duration: 1.5,
+                    ease: [0.65, 0, 0.22, 1],
+                }}
+            >
+            <ChevronDown size={14} />
+            </motion.span>
 
-            </details>
+            </button>
+
+            <AnimatePresence initial={false}>
+                {aboutOpen && (
+                    <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{
+                            duration: 0.4,
+                            ease: [0.65, 0, 0.22, 1],
+                        }}
+                        className="movie-about-content"
+                    >
+                        <p>
+                            {details.overview ||
+                                "Movie information is currently unavailable."}
+                        </p>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+        </div>
 
             {showExplanations && (
                 <Explanation explanation={movie.explanation} />
@@ -104,3 +136,5 @@ export default function MovieCard({
         </motion.article>
     );
 }
+
+export default memo(MovieCard);

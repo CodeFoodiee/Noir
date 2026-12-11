@@ -1,9 +1,9 @@
 
 import { Star, CalendarDays, Clock, ExternalLink } from "lucide-react";
 import { motion } from "motion/react";
+import { memo } from "react";
 
-
-export default function HeroBanner({ movie }) {
+function HeroBanner({ movie , loading=false }) {
 
     if (!movie) return null;
 
@@ -31,6 +31,9 @@ export default function HeroBanner({ movie }) {
                     className="hero-backdrop"
                     src={details.backdrop}
                     alt=""
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
                 />
             )}
 
@@ -79,10 +82,34 @@ export default function HeroBanner({ movie }) {
                     ))}
                 </div>
 
+                {/*Hero skeleton*/}
+
+                {loading ? (
+
+                <div
+                    className="hero-skeleton"
+                    role="status"
+                    aria-label="Loading movie information"
+                >
+
+                    <div className="hero-skeleton-metadata skeleton-shimmer" />
+
+                    <div className="hero-skeleton-line skeleton-shimmer" />
+
+                    <div className="hero-skeleton-line skeleton-shimmer" />
+
+                    <div className="hero-skeleton-line short skeleton-shimmer" />
+
+                </div>
+
+            ) : (
+
                 <p className="hero-overview">
                     {details.overview ||
                         "Movie information is temporarily unavailable."}
                 </p>
+
+            )}
 
                 <a
                     href={`https://www.themoviedb.org/movie/${movie.id}`}
@@ -99,3 +126,5 @@ export default function HeroBanner({ movie }) {
         </motion.section>
     );
 }
+
+export default memo(HeroBanner);

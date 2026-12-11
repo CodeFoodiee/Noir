@@ -8,6 +8,7 @@ from backend.services.tmdb import (
     fetch_movie_details,
     fetch_multiple_movies,
     movie_cache,
+    failure_cache,
     cache_lock
 )
 
@@ -22,11 +23,13 @@ def setup_tmdb(monkeypatch):
 
     with cache_lock:
         movie_cache.clear()
+        failure_cache.clear()
 
     yield
 
     with cache_lock:
         movie_cache.clear()
+        failure_cache.clear()
 
 
 def test_successful_api_response():
@@ -200,7 +203,7 @@ def test_fetch_multiple_movies():
         "backend.services.tmdb.fetch_movie_details"
     ) as mock:
 
-        mock.side_effect = lambda movie_id: {
+        mock.side_effect = lambda movie_id, session=None: {
             "id": movie_id,
             "title": f"Movie {movie_id}"
         }
@@ -214,3 +217,56 @@ def test_fetch_multiple_movies():
         assert result[456]["title"] == "Movie 456"
 
         assert mock.call_count == 2
+
+def test_connection_reuse(monkeypatch):
+
+    monkeypatch.setattr(
+        "backend.services.tmdb.MAX_WORKERS",
+        1
+    )
+
+    with patch(
+        "backend.services.tmdb.create_session"
+    ) as mock:
+
+        session = mock.return_value.__enter__.return_value
+
+        response = MagicMock()
+
+        response.json.return_value = {
+            "title": "Test Movie",
+            "genres": []
+        }
+
+        session.get.return_value = response
+
+        result = fetch_multiple_movies(
+            [101, 102, 103]
+        )
+
+        assert len(result) == 3
+        assert all(
+            details is not None
+            for details in result.values()
+        )
+
+        mock.assert_called_once()
+
+        assert session.get.call_count == 3
+
+        mock.return_value.__exit__.assert_called_once()
+
+def test_failure_cache():
+
+    with patch(
+        "backend.services.tmdb.create_session"
+    ) as mock:
+
+        session = mock.return_value.__enter__.return_value
+
+        session.get.side_effect = requests.exceptions.Timeout
+
+        assert fetch_movie_details(123) is None
+        assert fetch_movie_details(123) is None
+
+        session.get.assert_called_once()

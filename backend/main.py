@@ -42,7 +42,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173"
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -214,7 +216,8 @@ def get_movie_details(movie_id: int):
 def discover_movie(
     movie_id: int,
     top_n: int = Query(5, ge=1, le=40),
-    include_explanations: bool = True
+    include_explanations: bool = True,
+    include_selected_details: bool = True
 ):
 
     movies = app.state.movies
@@ -232,11 +235,15 @@ def discover_movie(
         movie_id
     ).head(top_n)
 
-    # Collect all required movie IDs
-    movie_ids = [movie_id] + [
+    # Collect recommendation movie ids
+    movie_ids = [
         int(mid)
         for mid in recommendations["id"]
     ]
+
+    # Include selected movie metadata when requested
+    if include_selected_details:
+        movie_ids.insert(0, movie_id)
 
     # Fetch movie information concurrently
     movie_details = fetch_multiple_movies(movie_ids)

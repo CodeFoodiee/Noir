@@ -3,6 +3,7 @@ import os
 import logging
 import requests
 
+from contextlib import nullcontext
 from pathlib import Path
 from threading import RLock
 from concurrent.futures import ThreadPoolExecutor
@@ -11,6 +12,7 @@ from cachetools import TTLCache
 from dotenv import load_dotenv
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -23,8 +25,14 @@ IMAGE_URL = "https://image.tmdb.org/t/p/w500"
 BACKDROP_URL = "https://image.tmdb.org/t/p/w1280"
 
 CACHE_TTL = 86400
-MAX_CACHE_ENTRIES = 256
-MAX_WORKERS = 4
+MAX_CACHE_ENTRIES = 1024
+MAX_WORKERS = 8
+FAILURE_CACHE_TTL = 30
+
+failure_cache = TTLCache(
+    maxsize=MAX_CACHE_ENTRIES,
+    ttl=FAILURE_CACHE_TTL
+)
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +68,7 @@ def create_session():
 
 
 # Fetch individual movie details
-def fetch_movie_details(movie_id: int):
+def fetch_movie_details(movie_id: int, session=None):
 
     movie_id = int(movie_id)
 
@@ -70,6 +78,9 @@ def fetch_movie_details(movie_id: int):
 
         if cached is not None:
             return cached
+
+        if movie_id in failure_cache:
+            return None
 
     token = os.getenv("TMDB_ACCESS_TOKEN")
 
@@ -83,10 +94,13 @@ def fetch_movie_details(movie_id: int):
     }
 
     try:
+        with (
+            create_session()
+            if session is None
+            else nullcontext(session)
+        ) as active_session:
 
-        with create_session() as session:
-
-            response = session.get(
+            response = active_session.get(
                 f"{BASE_URL}/movie/{movie_id}",
                 headers=headers,
                 params={"language": "en-US"},
@@ -96,6 +110,18 @@ def fetch_movie_details(movie_id: int):
             response.raise_for_status()
 
             data = response.json()
+
+    except (requests.Timeout, requests.ConnectionError):
+
+        with cache_lock:
+            failure_cache[movie_id] = True
+
+        logger.warning(
+            "Temporary TMDB connection failure for movie ID %s",
+            movie_id
+        )
+
+        return None
 
     except (requests.RequestException, ValueError):
 
@@ -143,15 +169,54 @@ def fetch_multiple_movies(movie_ids):
         dict.fromkeys(int(mid) for mid in movie_ids)
     )
 
+    results = {}
+    missing_ids = []
+
+    with cache_lock:
+        for movie_id in movie_ids:
+
+            cached = movie_cache.get(movie_id)
+
+            if cached is not None:
+                results[movie_id] = cached
+
+            elif movie_id in failure_cache:
+                results[movie_id] = None
+
+            else:
+                missing_ids.append(movie_id)
+
+    if not missing_ids:
+        return results
+
+    worker_count = min(MAX_WORKERS, len(missing_ids))
+
+    batches = [
+        missing_ids[i::worker_count]
+        for i in range(worker_count)
+    ]
+
+    def fetch_batch(batch):
+        with create_session() as session:
+            return {
+                movie_id: fetch_movie_details(
+                    movie_id,
+                    session=session
+                )
+                for movie_id in batch
+            }
+
     with ThreadPoolExecutor(
-        max_workers=MAX_WORKERS
+        max_workers=worker_count
     ) as executor:
 
-        details = list(
-            executor.map(
-                fetch_movie_details,
-                movie_ids
-            )
-        )
+        for batch_result in executor.map(
+            fetch_batch,
+            batches
+        ):
+            results.update(batch_result)
 
-    return dict(zip(movie_ids, details))
+    return {
+        movie_id: results.get(movie_id)
+        for movie_id in movie_ids
+    }

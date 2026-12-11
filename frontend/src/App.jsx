@@ -1,21 +1,23 @@
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useMemo, lazy, Suspense } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { LoaderCircle, AlertCircle } from "lucide-react";
 
 import Navbar from "./components/Navbar";
-import SearchBar from "./components/SearchBar";
 import Sidebar from "./components/Sidebar";
 import HeroBanner from "./components/HeroBanner";
 import MovieCard from "./components/MovieCard";
+import SearchBar from "./components/SearchBar";
 import Footer from "./components/Footer";
 
-import { discoverMovie } from "./services/api";
+import { discoverMovie , getMovieDetails } from "./services/api";
 
 import "./App.css";
 import "./styles/animations.css";
-import About from "./components/About.jsx";
 import "./styles/responsive.css";
+import useDebounce from "./hooks/useDebounce";
+
+const About = lazy(() => import("./components/About.jsx"));
 
 
 export default function App() {
@@ -29,20 +31,34 @@ export default function App() {
 
     // User preferences
     const [topN, setTopN] = useState(5);
+    const debouncedTopN = useDebounce(topN, 300);
     const [showScores, setShowScores] = useState(false);
     const [showExplanations, setShowExplanations] = useState(true);
 
     // Discovery data
     const [discovery, setDiscovery] = useState(null);
+    const [heroDetails, setHeroDetails] = useState(null);
+    const [heroLoading, setHeroLoading] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [retryCount, setRetryCount] = useState(0);
 
     const isDiscoveryMode = selectedMovie !== null;
+    const heroMovie = useMemo(() => {
+
+    if (!selectedMovie) return null;
+
+    return {
+        ...selectedMovie,
+        details: heroDetails?.id === selectedMovie.id
+            ? heroDetails
+            : null,
+    };
+
+}, [selectedMovie, heroDetails]);
 
 
-    // The form stays mounted in a single fixed layer. Empty slots define
-    // its exact home and header geometry without cloning or reparenting it.
+    // The form stays mounted in a single fixed layer. Empty slots define its exact home and header geometry without cloning or reparenting it.
     const homeSlot = useRef(null);
     const dockSlot = useRef(null);
     const searchLayer = useRef(null);
@@ -110,8 +126,54 @@ export default function App() {
         };
     }, [docked, page]);
 
-    // Fetch recommendations when the movie
-    // or recommendation count changes
+    // Fetch selected movie metadata independently
+
+useEffect(() => {
+
+    if (!selectedMovie) return;
+
+    const controller = new AbortController();
+
+    async function fetchHero() {
+
+        setHeroLoading(true);
+        setHeroDetails(null);
+
+        try {
+
+            const details = await getMovieDetails(
+                selectedMovie.id,
+                controller.signal
+            );
+
+            if (!controller.signal.aborted) {
+                setHeroDetails(details);
+            }
+
+        } catch {
+
+            if (!controller.signal.aborted) {
+                setHeroDetails(null);
+            }
+
+        } finally {
+
+            if (!controller.signal.aborted) {
+                setHeroLoading(false);
+            }
+
+        }
+
+    }
+
+    fetchHero();
+
+    return () => controller.abort();
+
+}, [selectedMovie, retryCount]);
+
+    // Fetch recommendations when the movie or recommendation count changes
+
     useEffect(() => {
 
         if (!selectedMovie) return;
@@ -127,9 +189,10 @@ export default function App() {
 
                 const data = await discoverMovie(
                     selectedMovie.id,
-                    topN,
+                    debouncedTopN,
                     true,
-                    controller.signal
+                    controller.signal,
+                    false
                 );
 
                 if (!controller.signal.aborted) {
@@ -158,7 +221,7 @@ export default function App() {
 
         return () => controller.abort();
 
-    }, [selectedMovie, topN, retryCount]);
+    }, [selectedMovie, debouncedTopN, retryCount]);
 
 
     // Return to the original homepage
@@ -168,6 +231,8 @@ export default function App() {
         setQuery("");
         setSelectedMovie(null);
         setDiscovery(null);
+        setHeroDetails(null);
+        setHeroLoading(false);
         setLoading(false);
         setError("");
 
@@ -196,6 +261,8 @@ export default function App() {
         } else {
 
             setDiscovery(null);
+            setHeroDetails(null);
+            setHeroLoading(true);
             setError("");
             setLoading(true);
             setSelectedMovie(movie);
@@ -261,29 +328,17 @@ export default function App() {
                             transition={{ duration: 1.5, ease: [0.65, 0, 0.22, 1] }}
                         >
 
-                            {/* Initial loading state */}
+                         {/* Progressive hero loading */}
 
-                            {loading && !discovery && (
+                        {heroMovie && (
 
-                                <div className="discovery-loading">
+                            <HeroBanner
+                                key={heroMovie.id}
+                                movie={heroMovie}
+                                loading={heroLoading}
+                            />
 
-                                    <LoaderCircle
-                                        size={34}
-                                        className="search-spinner"
-                                    />
-
-                                    <h2>
-                                        Discovering {selectedMovie.title}
-                                    </h2>
-
-                                    <p>
-                                        Finding extraordinary films
-                                        inspired by your selection.
-                                    </p>
-
-                                </div>
-
-                            )}
+                        )}
 
 
                             {/* Error state */}
@@ -312,17 +367,75 @@ export default function App() {
                             )}
 
 
+                            {/* Recommendation skeletons */}
+
+                            {loading && !discovery && !error && (
+
+                                <section aria-busy="true">
+
+                                    <div className="recommendations-header">
+
+                                        <div>
+                                            <h2>More like this</h2>
+
+                                            <p>
+                                                Inspired by {selectedMovie.title}
+                                            </p>
+                                        </div>
+
+                                        <div
+                                            className="recommendations-count"
+                                            role="status"
+                                        >
+                                            <LoaderCircle
+                                                size={16}
+                                                className="search-spinner"
+                                            />
+
+                                            Discovering...
+                                        </div>
+
+                                    </div>
+
+                                    <div
+                                        className="recommendations-grid"
+                                        aria-hidden="true"
+                                    >
+
+                                        {Array.from({
+                                            length: Math.min(debouncedTopN, 10)
+                                        }).map((_, index) => (
+
+                                            <div
+                                                className="movie-skeleton"
+                                                key={index}
+                                            >
+
+                                                <div className="skeleton-poster skeleton-shimmer" />
+
+                                                <div className="skeleton-title skeleton-shimmer" />
+
+                                                <div className="skeleton-metadata skeleton-shimmer" />
+
+                                                <div className="skeleton-about skeleton-shimmer" />
+
+                                                <div className="skeleton-explanation skeleton-shimmer" />
+
+                                            </div>
+
+                                        ))}
+
+                                    </div>
+
+                                </section>
+
+                            )}
+
                             {/* Movie results */}
 
                             {discovery && (
 
                                 <>
-
-                                    <HeroBanner
-                                        key={discovery.selected_movie.id}
-                                        movie={discovery.selected_movie}
-                                    />
-
 
                                     <div className="recommendations-header">
 
@@ -391,7 +504,18 @@ export default function App() {
 
             {page === "about" && (
                 <main className="container">
+                    <Suspense
+                    fallback={
+                        <div className="discovery-loading">
+                            <LoaderCircle
+                                size={28}
+                                className="search-spinner"
+                            />
+                        </div>
+                    }
+                >
                     <About />
+                </Suspense>
                 </main>
             )}
 
