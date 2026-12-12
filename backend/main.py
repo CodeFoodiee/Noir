@@ -1,17 +1,24 @@
-
+from backend.middleware.security_headers import (
+    SecurityHeadersMiddleware
+)
 from backend.services.tmdb import (
     fetch_movie_details,
     fetch_multiple_movies
+)
+from backend.error_handlers import (
+    internal_server_error_handler
 )
 
 from contextlib import asynccontextmanager
 from functools import lru_cache
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Path
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.recommender import load_models, recommend
 from backend.services.explainer import explain_recommendation
+from backend.config import CORS_ORIGINS
+from backend.middleware.rate_limit import RateLimitMiddleware
 
 # Load trained models once when the server starts
 @asynccontextmanager
@@ -36,20 +43,31 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+# Global exception handling
+app.add_exception_handler(
+    Exception,
+    internal_server_error_handler
+)
+
+# API Rate Limiting
+app.add_middleware(RateLimitMiddleware)
 
 # React frontend communication
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:4173",
-        "http://127.0.0.1:4173"
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"]
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["Content-Type"],
+    expose_headers=[
+        "Retry-After",
+        "X-RateLimit-Limit",
+        "X-RateLimit-Remaining",
+    ]
 )
+
+# HTTP security headers
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 # Welcome endpoint
@@ -97,6 +115,12 @@ def search_movies(
     limit: int = Query(10, ge=1, le=50)
 ):
 
+    q=q.strip()
+    if not q:
+        raise HTTPException(
+            status_code=422,
+            detail="Search query cannot be empty."
+        )
     movies = app.state.movies
 
     matches = movies[
@@ -134,7 +158,7 @@ def get_ranked_recommendations(movie_id: int):
 # Generate recommendations
 @app.get("/api/recommendations/{movie_id}")
 def get_recommendations(
-    movie_id: int,
+    movie_id: int = Path(..., ge=1, le=2147483647),
     top_n: int = Query(5, ge=1, le=40)
 ):
 
@@ -166,8 +190,8 @@ def get_recommendations(
 # Explain movie recommendations
 @app.get("/api/explanations/{movie_id}/{recommended_id}")
 def get_explanation(
-    movie_id: int,
-    recommended_id: int
+    movie_id: int = Path(..., ge=1, le=2147483647),
+    recommended_id: int = Path(..., ge=1, le=2147483647)
 ):
 
     explanation = explain_recommendation(
@@ -189,7 +213,7 @@ def get_explanation(
 
 # Retrieve movie information from TMDB
 @app.get("/api/movies/{movie_id}")
-def get_movie_details(movie_id: int):
+def get_movie_details(movie_id: int = Path(..., ge=1, le=2147483647)):
 
     movies = app.state.movies
 
@@ -214,7 +238,7 @@ def get_movie_details(movie_id: int):
 # Combined movie discovery endpoint
 @app.get("/api/discover/{movie_id}")
 def discover_movie(
-    movie_id: int,
+    movie_id: int = Path(..., ge=1, le=2147483647),
     top_n: int = Query(5, ge=1, le=40),
     include_explanations: bool = True,
     include_selected_details: bool = True
