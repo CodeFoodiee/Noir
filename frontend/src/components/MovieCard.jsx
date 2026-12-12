@@ -1,6 +1,6 @@
 
 import { useState, memo } from "react";
-import { Star, Film, ChevronDown } from "lucide-react";
+import { Star, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
 import Explanation from "./Explanation";
@@ -13,7 +13,7 @@ function MovieCard({
     index,
 }) {
 
-    const [imageError, setImageError] = useState(false);
+    const [imageError, setImageError] = useState(null);
     const [aboutOpen, setAboutOpen] = useState(false);
 
     const details = movie.details || {};
@@ -31,21 +31,22 @@ function MovieCard({
 
             <div className="movie-poster-wrapper">
 
-                {details.poster && !imageError ? (
-                    <img
-                        className="movie-poster"
-                        src={details.poster}
-                        alt={`${movie.title} poster`}
-                        loading="lazy"
-                        decoding="async"
-                        onError={() => setImageError(true)}
-                    />
-                ) : (
-                    <div className="movie-poster-placeholder">
-                        <Film size={40} />
-                        <span>{movie.title}</span>
-                    </div>
-                )}
+                <img
+                    className="movie-poster"
+                    src={
+                        details.poster && imageError !== details.poster
+                            ? details.poster
+                            : "/placeholder.svg"
+                    }
+                    alt={`${movie.title} poster`}
+                    loading="lazy"
+                    decoding="async"
+                    onError={() => {
+                        if (details.poster) {
+                            setImageError(details.poster);
+                        }
+                    }}
+                />
 
             </div>
 

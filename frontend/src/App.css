@@ -1501,3 +1501,291 @@
     }
 
 }
+
+/* ==================================
+   ENHANCED ERROR STATES
+   ================================== */
+
+.discovery-error h3 {
+    color: var(--text-primary);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.discovery-error p {
+    max-width: 420px;
+    line-height: 1.7;
+}
+
+.retry-button {
+    transition:
+        background 250ms ease,
+        opacity 250ms ease;
+}
+
+.retry-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.retry-button:disabled:hover {
+    background: var(--primary);
+}
+
+/* ==================================
+   RATE LIMIT COUNTDOWN
+   ================================== */
+
+.retry-countdown {
+    color: var(--primary);
+
+    font-size: 36px;
+    font-weight: 600;
+
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+
+    line-height: 1.4;
+}
+
+.retry-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.retry-button:disabled:hover {
+    background: var(--primary);
+    box-shadow: none;
+}
+
+/* ==================================
+   NETWORK STATUS NOTIFICATION
+   ================================== */
+
+.network-status {
+    position: fixed;
+
+    bottom: 24px;
+    right: 24px;
+
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    padding: 18px 24px;
+
+    background: var(--surface);
+
+    border: 1px solid #D4AF3740;
+    border-radius: 12px;
+
+    box-shadow: 0 10px 30px #00000050;
+}
+
+.network-status svg {
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.network-status strong {
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.network-status p {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 5px;
+}
+
+@media (max-width: 480px) {
+
+    .network-status {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+    }
+
+}
+
+/* ==================================
+   MOVIE METADATA SERVICE NOTICE
+   ================================== */
+
+.service-notice {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    padding: 20px 24px;
+    margin-bottom: 24px;
+
+    background: #D4AF3708;
+
+    border: 1px solid #D4AF3730;
+    border-radius: 12px;
+}
+
+.service-notice svg {
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.service-notice h3 {
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.service-notice p {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.7;
+    margin-top: 6px;
+}
+
+@media (max-width: 480px) {
+
+    .service-notice {
+        padding: 16px;
+        align-items: flex-start;
+    }
+
+}
+
+/* ==================================
+   GLOBAL ERROR BOUNDARY
+   ================================== */
+
+.error-boundary {
+    min-height: 100dvh;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 24px;
+    padding: 32px;
+
+    background: var(--background);
+    text-align: center;
+}
+
+.error-boundary-logo {
+    color: var(--primary);
+
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 8px;
+
+    margin-bottom: 32px;
+}
+
+.error-boundary > svg {
+    color: var(--primary);
+}
+
+.error-boundary h1 {
+    color: var(--text-primary);
+
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 700;
+    letter-spacing: -1px;
+}
+
+.error-boundary p {
+    max-width: 420px;
+
+    color: var(--text-secondary);
+
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.error-reload-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 10px;
+    padding: 14px 28px;
+
+    background: var(--primary);
+    color: #000000;
+
+    border: none;
+    border-radius: 30px;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: background 250ms ease;
+}
+
+.error-reload-button:hover {
+    background: var(--primary-hover);
+}
+
+/* ==================================
+   METADATA RECOVERY
+   ================================== */
+
+.service-notice-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.metadata-retry-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 8px;
+    padding: 10px 16px;
+
+    background: transparent;
+    color: var(--primary);
+
+    border: 1px solid #D4AF3750;
+    border-radius: 8px;
+
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    transition:
+        background 250ms ease,
+        border-color 250ms ease,
+        opacity 250ms ease;
+}
+
+.metadata-retry-button:hover {
+    background: #D4AF3715;
+    border-color: var(--primary);
+}
+
+.metadata-retry-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+
+    .service-notice {
+        flex-wrap: wrap;
+    }
+
+    .metadata-retry-button {
+        width: 100%;
+    }
+
+}

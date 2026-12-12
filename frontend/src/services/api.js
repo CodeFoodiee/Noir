@@ -48,7 +48,7 @@ export async function discoverMovie(
         params: {
             top_n: topN,
             include_explanations: includeExplanations,
-            include_Selected_Details: includeSelectedDetails,
+            include_selected_details: includeSelectedDetails,
         },
         signal,
     });

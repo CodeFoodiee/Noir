@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { searchMovies } from "../services/api";
 import useDebounce from "../hooks/useDebounce";
-
+import { getApiError } from "../utils/apiError";
 
 export default function SearchBar({
     query,
@@ -162,10 +162,11 @@ useEffect(() => {
                     setSuggestions(data.movies);
                     setActiveIndex(-1);
                 }
-            } catch {
+            } catch (requestError) {
                 if (!controller.signal.aborted) {
+                    const apiError= getApiError(requestError);
                     setSuggestions([]);
-                    setError("Unable to load movies. Please try again.");
+                    setError(apiError?.message ?? "");
                 }
             } finally {
                 if (!controller.signal.aborted) {

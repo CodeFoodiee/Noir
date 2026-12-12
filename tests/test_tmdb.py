@@ -9,8 +9,14 @@ from backend.services.tmdb import (
     fetch_multiple_movies,
     movie_cache,
     failure_cache,
-    cache_lock
+    cache_lock,
+    negative_cache,
+    in_flight_requests,
 )
+
+from concurrent.futures import ThreadPoolExecutor, Future
+
+from threading import Event
 
 
 @pytest.fixture(autouse=True)
@@ -24,12 +30,22 @@ def setup_tmdb(monkeypatch):
     with cache_lock:
         movie_cache.clear()
         failure_cache.clear()
-
+        negative_cache.clear()
+        in_flight_requests.clear()
+    
+    monkeypatch.setattr(
+        "backend.services.tmdb.tmdb_retry_until",
+        0.0
+    )
+    
     yield
 
     with cache_lock:
         movie_cache.clear()
         failure_cache.clear()
+        negative_cache.clear()
+        in_flight_requests.clear()
+
 
 
 def test_successful_api_response():
@@ -270,3 +286,342 @@ def test_failure_cache():
         assert fetch_movie_details(123) is None
 
         session.get.assert_called_once()
+
+def test_concurrency_slot_unavailable(monkeypatch):
+
+    semaphore = MagicMock()
+    semaphore.acquire.return_value = False
+
+    monkeypatch.setattr(
+        "backend.services.tmdb.request_semaphore",
+        semaphore
+    )
+
+    with patch(
+        "backend.services.tmdb.create_session"
+    ) as mock:
+
+        assert fetch_movie_details(123) is None
+
+        mock.assert_not_called()
+
+        semaphore.release.assert_not_called()
+
+    with cache_lock:
+        assert 123 not in failure_cache
+
+
+def test_concurrency_slot_released_on_failure(monkeypatch):
+
+    semaphore = MagicMock()
+    semaphore.acquire.return_value = True
+
+    monkeypatch.setattr(
+        "backend.services.tmdb.request_semaphore",
+        semaphore
+    )
+
+    with patch(
+        "backend.services.tmdb.create_session"
+    ) as mock:
+
+        session = mock.return_value.__enter__.return_value
+
+        session.get.side_effect = requests.exceptions.Timeout
+
+        assert fetch_movie_details(123) is None
+
+        semaphore.acquire.assert_called_once()
+
+        semaphore.release.assert_called_once()
+
+def test_tmdb_rate_limit():
+
+    with patch(
+        "backend.services.tmdb.create_session"
+    ) as mock:
+
+        session = mock.return_value.__enter__.return_value
+
+        response = MagicMock()
+
+        response.status_code = 429
+        response.headers = {
+            "Retry-After": "60"
+        }
+
+        session.get.return_value = response
+
+        assert fetch_movie_details(123) is None
+
+        assert fetch_movie_details(456) is None
+
+        session.get.assert_called_once()
+
+
+def test_cached_movie_during_tmdb_cooldown(monkeypatch):
+
+    with cache_lock:
+
+        movie_cache[123] = {
+            "id": 123,
+            "title": "Cached Movie"
+        }
+
+    monkeypatch.setattr(
+        "backend.services.tmdb.tmdb_retry_until",
+        float("inf")
+    )
+
+    with patch(
+        "backend.services.tmdb.create_session"
+    ) as mock:
+
+        result = fetch_movie_details(123)
+
+        assert result["title"] == "Cached Movie"
+
+        mock.assert_not_called()
+
+@pytest.mark.parametrize("status_code", [404, 410])
+def test_negative_metadata_cache(status_code):
+
+    with patch(
+        "backend.services.tmdb.create_session"
+    ) as mock:
+
+        session = mock.return_value.__enter__.return_value
+
+        response = MagicMock()
+        response.status_code = status_code
+
+        session.get.return_value = response
+
+        assert fetch_movie_details(123) is None
+        assert fetch_movie_details(123) is None
+
+        session.get.assert_called_once()
+
+        with cache_lock:
+            assert 123 in negative_cache
+
+def test_batch_negative_cache():
+
+    with cache_lock:
+        negative_cache[123] = True
+
+    with patch(
+        "backend.services.tmdb.create_session"
+    ) as mock:
+
+        result = fetch_multiple_movies([123])
+
+        assert result == {123: None}
+
+        mock.assert_not_called()
+
+def test_concurrent_request_deduplication():
+
+    started = Event()
+    release = Event()
+    waiting = Event()
+
+    from backend.services import tmdb
+
+    original_result = Future.result
+
+    def observe_wait(future, *args, **kwargs):
+
+        waiting.set()
+
+        return original_result(
+            future, *args, **kwargs
+        )
+
+    def mock_fetch(movie_id, session=None):
+
+        started.set()
+
+        assert release.wait(timeout=5)
+
+        return {
+            "id": movie_id,
+            "title": "Shared Movie"
+        }
+
+    with patch.object(
+        tmdb,
+        "_fetch_movie_details",
+        side_effect=mock_fetch
+    ) as mock:
+
+        with patch.object(
+            Future,
+            "result",
+            observe_wait
+        ):
+
+            with ThreadPoolExecutor(max_workers=2) as executor:
+
+                first = executor.submit(
+                    fetch_movie_details, 123
+                )
+
+                try:
+
+                    assert started.wait(timeout=5)
+
+                    second = executor.submit(
+                        fetch_movie_details, 123
+                    )
+
+                    assert waiting.wait(timeout=5)
+
+                finally:
+
+                    release.set()
+
+                assert first.result(timeout=5) == (
+                    second.result(timeout=5)
+                )
+
+        mock.assert_called_once()
+
+    assert not in_flight_requests
+
+def test_concurrency_slot_released_on_success(monkeypatch):
+
+    semaphore = MagicMock()
+    semaphore.acquire.return_value = True
+
+    monkeypatch.setattr(
+        "backend.services.tmdb.request_semaphore",
+        semaphore
+    )
+
+    with patch(
+        "backend.services.tmdb.create_session"
+    ) as mock:
+
+        session = mock.return_value.__enter__.return_value
+
+        response = MagicMock()
+        response.status_code = 200
+
+        response.json.return_value = {
+            "title": "Test Movie",
+            "genres": []
+        }
+
+        session.get.return_value = response
+
+        result = fetch_movie_details(123)
+
+        assert result["title"] == "Test Movie"
+
+        semaphore.acquire.assert_called_once()
+        semaphore.release.assert_called_once()
+
+def test_tmdb_cooldown_expiration(monkeypatch):
+
+    from backend.services import tmdb
+
+    monkeypatch.setattr(
+        tmdb,
+        "monotonic",
+        lambda: 100.0
+    )
+
+    monkeypatch.setattr(
+        tmdb,
+        "tmdb_retry_until",
+        160.0
+    )
+
+    assert tmdb.is_tmdb_rate_limited() is True
+
+    monkeypatch.setattr(
+        tmdb,
+        "monotonic",
+        lambda: 161.0
+    )
+
+    assert tmdb.is_tmdb_rate_limited() is False
+
+@pytest.mark.parametrize("status_code", [401, 403])
+def test_authentication_error_not_cached(status_code):
+
+    with patch(
+        "backend.services.tmdb.create_session"
+    ) as mock:
+
+        session = mock.return_value.__enter__.return_value
+
+        response = MagicMock()
+        response.status_code = status_code
+
+        response.raise_for_status.side_effect = (
+            requests.exceptions.HTTPError
+        )
+
+        session.get.return_value = response
+
+        assert fetch_movie_details(123) is None
+
+        with cache_lock:
+
+            assert 123 not in movie_cache
+            assert 123 not in negative_cache
+            assert 123 not in failure_cache
+
+def test_cached_movie_bypasses_semaphore(monkeypatch):
+
+    semaphore = MagicMock()
+    semaphore.acquire.return_value = False
+
+    monkeypatch.setattr(
+        "backend.services.tmdb.request_semaphore",
+        semaphore
+    )
+
+    with cache_lock:
+
+        movie_cache[123] = {
+            "id": 123,
+            "title": "Cached Movie"
+        }
+
+    result = fetch_movie_details(123)
+
+    assert result["title"] == "Cached Movie"
+
+    semaphore.acquire.assert_not_called()
+    semaphore.release.assert_not_called()
+
+def test_in_flight_cleanup_after_failure():
+
+    with patch(
+        "backend.services.tmdb._fetch_movie_details",
+        return_value=None
+    ):
+
+        assert fetch_movie_details(123) is None
+
+    with cache_lock:
+
+        assert 123 not in in_flight_requests
+
+def test_in_flight_cleanup_after_exception():
+
+    with patch(
+        "backend.services.tmdb._fetch_movie_details",
+        side_effect=RuntimeError("Unexpected error")
+    ):
+
+        with pytest.raises(RuntimeError):
+
+            fetch_movie_details(123)
+
+    with cache_lock:
+
+        assert 123 not in in_flight_requests

@@ -16,14 +16,20 @@ import "./App.css";
 import "./styles/animations.css";
 import "./styles/responsive.css";
 import useDebounce from "./hooks/useDebounce";
+import { getApiError } from "./utils/apiError";
+import useRetryCountdown from "./hooks/useRetryCountdown";
+import useNetworkStatus from "./hooks/useNetworkStatus";
+import NetworkStatus from "./components/NetworkStatus";
+import ServiceNotice from "./components/ServiceNotice";
 
 const About = lazy(() => import("./components/About.jsx"));
 
 
 export default function App() {
-
+    
     // Navigation
     const [page, setPage] = useState("discover");
+    const isOnline = useNetworkStatus();
 
     // Movie search
     const [query, setQuery] = useState("");
@@ -40,8 +46,10 @@ export default function App() {
     const [heroDetails, setHeroDetails] = useState(null);
     const [heroLoading, setHeroLoading] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
+    const [error, setError] = useState(null);
     const [retryCount, setRetryCount] = useState(0);
+    const [retryUntil, setRetryUntil] = useState(0);
+    const retryRemaining = useRetryCountdown(retryUntil);
 
     const isDiscoveryMode = selectedMovie !== null;
     const heroMovie = useMemo(() => {
@@ -57,6 +65,16 @@ export default function App() {
 
 }, [selectedMovie, heroDetails]);
 
+    const missingMetadataCount = useMemo(() => {
+    
+        return discovery?.recommendations.filter(
+            movie => !movie.details
+        ).length ?? 0;
+    
+    }, [discovery]);
+
+    const [recoveringMetadata, setRecoveringMetadata] = useState(false);
+
 
     // The form stays mounted in a single fixed layer. Empty slots define its exact home and header geometry without cloning or reparenting it.
     const homeSlot = useRef(null);
@@ -65,8 +83,16 @@ export default function App() {
     const previousMode = useRef(null);
     const flight = useRef(null);
     const flightEnd = useRef(0);
+    const metadataRecovery = useRef(null);
+
     const docked = isDiscoveryMode;
 
+// Cleanup metadata recovery on unmount
+useEffect(() => {
+    return () => metadataRecovery.current?.abort();
+    }, []);
+
+// Search bar positioning and animation
     useLayoutEffect(() => {
         const layer = searchLayer.current;
         const target = docked ? dockSlot.current : homeSlot.current;
@@ -177,13 +203,12 @@ useEffect(() => {
     useEffect(() => {
 
         if (!selectedMovie) return;
-
+        if (retryUntil > Date.now()) return;
         const controller = new AbortController();
-
         async function fetchRecommendations() {
 
             setLoading(true);
-            setError("");
+            setError(null);
 
             try {
 
@@ -199,12 +224,17 @@ useEffect(() => {
                     setDiscovery(data);
                 }
 
-            } catch {
+            } catch(requestError) {
 
                 if (!controller.signal.aborted) {
-                    setError(
-                        "Unable to load recommendations. Please try again."
-                    );
+                    const apiError = getApiError(requestError);
+                    setError(apiError);
+
+                    if(apiError?.type === "rate-limit"){
+                        setRetryUntil(
+                            Date.now() + apiError.retryAfter * 1000
+                        );
+                    }
                 }
 
             } finally {
@@ -221,8 +251,105 @@ useEffect(() => {
 
         return () => controller.abort();
 
-    }, [selectedMovie, debouncedTopN, retryCount]);
+    }, [selectedMovie, debouncedTopN, retryCount, retryUntil]);
 
+async function retryMissingMetadata() {
+
+    if (!discovery || metadataRecovery.current) return;
+
+    const missingMovies = discovery.recommendations.filter(
+        movie => !movie.details
+    );
+
+    if (!missingMovies.length) return;
+
+    const controller = new AbortController();
+
+    metadataRecovery.current = controller;
+
+    const originalDiscovery = discovery;
+
+    setRecoveringMetadata(true);
+
+    try {
+
+        const recovered = new Map();
+
+        for (const movie of missingMovies) {
+
+            if (controller.signal.aborted) break;
+
+            try {
+
+                const details = await getMovieDetails(
+                    movie.id,
+                    controller.signal
+                );
+
+                if (details) {
+                    recovered.set(movie.id, details);
+                }
+
+            } catch (requestError) {
+
+                const apiError = getApiError(requestError);
+
+                if (
+                    controller.signal.aborted ||
+                    apiError?.type === "rate-limit" ||
+                    apiError?.type === "offline" ||
+                    apiError?.type === "network"
+                ) {
+                    break;
+                }
+
+            }
+
+        }
+
+        if (!controller.signal.aborted) {
+
+            setDiscovery(previous => {
+
+                if (previous !== originalDiscovery) {
+                    return previous;
+                }
+
+                return {
+                    ...previous,
+
+                    recommendations:
+                        previous.recommendations.map(movie => {
+
+                            if (!recovered.has(movie.id)) {
+                                return movie;
+                            }
+
+                            return {
+                                ...movie,
+                                details: recovered.get(movie.id)
+                            };
+
+                        })
+                };
+
+            });
+
+        }
+
+    } finally {
+
+        if (metadataRecovery.current === controller) {
+
+            metadataRecovery.current = null;
+
+            setRecoveringMetadata(false);
+
+        }
+
+    }
+
+}
 
     // Return to the original homepage
     function goHome() {
@@ -234,7 +361,7 @@ useEffect(() => {
         setHeroDetails(null);
         setHeroLoading(false);
         setLoading(false);
-        setError("");
+        setError(null);
 
         window.scrollTo({
             top: 0,
@@ -248,6 +375,7 @@ useEffect(() => {
     function handleDiscover(movie) {
 
         if (!movie) return;
+        if(retryUntil > Date.now()) return;
 
         setPage("discover");
         setQuery(movie.title);
@@ -263,10 +391,12 @@ useEffect(() => {
             setDiscovery(null);
             setHeroDetails(null);
             setHeroLoading(true);
-            setError("");
+            setError(null);
             setLoading(true);
             setSelectedMovie(movie);
-
+            metadataRecovery.current?.abort();
+            metadataRecovery.current = null;
+            setRecoveringMetadata(false);
         }
 
         window.scrollTo({
@@ -341,30 +471,65 @@ useEffect(() => {
                         )}
 
 
-                            {/* Error state */}
+             {/* Error state */}
 
-                            {error && (
+                {error && (
+                
+                    <div
+                        className="discovery-error"
+                        role="alert"
+                    >
+                    
+                        <AlertCircle size={32} />
+                
+                        <h3>{error.title}</h3>
+                
+                        <p>{error.message}</p>
+                
+                    {error.type === "rate-limit" &&
+                        retryRemaining > 0 && (
+                        
+                            <div
+                                className="retry-countdown"
+                                role="timer"
+                            >
+                                {String(
+                                    Math.floor(retryRemaining / 60)
+                                ).padStart(2, "0")}
 
-                                <div className="discovery-error">
+                                :
+                            
+                                {String(
+                                    retryRemaining % 60
+                                ).padStart(2, "0")}
+                            </div>
 
-                                    <AlertCircle size={28} />
+                    )}
 
-                                    <p>{error}</p>
-
-                                    <button
-                                        className="retry-button"
-                                        onClick={() =>
-                                            setRetryCount(
-                                                (previous) => previous + 1
-                                            )
-                                        }
-                                    >
-                                        Try Again
-                                    </button>
-
-                                </div>
-
-                            )}
+                        <button
+                            type="button"
+                            className="retry-button"
+                            disabled={retryRemaining > 0}
+                            onClick={() => {
+                            
+                                if (retryUntil > Date.now()) return;
+                            
+                                setRetryUntil(0);
+                            
+                                setRetryCount(
+                                    previous => previous + 1
+                                );
+                            
+                            }}
+                            >
+                            {retryRemaining > 0
+                                ? `Retry in ${retryRemaining}s`
+                                : "Try Again"}
+                        </button>
+                        
+                    </div>
+                
+                )}
 
 
                             {/* Recommendation skeletons */}
@@ -435,7 +600,12 @@ useEffect(() => {
 
                             {discovery && (
 
-                                <>
+                                <> <ServiceNotice
+                                    missing={missingMetadataCount}
+                                    total={discovery.total}
+                                    recovering={recoveringMetadata}
+                                    onRetry={retryMissingMetadata}
+                                />
 
                                     <div className="recommendations-header">
 
@@ -523,6 +693,8 @@ useEffect(() => {
                 <SearchBar query={query} onQueryChange={setQuery} onDiscover={handleDiscover} />
             </div>
             <Footer />
+            <NetworkStatus isOnline={isOnline} />
         </div>
     );
+    
 }
