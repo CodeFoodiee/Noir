@@ -1,16 +1,31 @@
 
 import axios from "axios";
 
+const configuredApiUrl =
+    import.meta.env.VITE_API_URL?.trim();
+
+const apiBaseUrl =
+    configuredApiUrl ||
+    (import.meta.env.DEV
+        ? "http://localhost:8000/api"
+        : null);
+
+if (!apiBaseUrl) {
+    throw new Error(
+        "NOIR: API URL has not been configured."
+    );
+}
+
 const api = axios.create({
-    baseURL:
-        import.meta.env.VITE_API_URL ||
-        "http://localhost:8000/api",
+
+    baseURL: apiBaseUrl.replace(/\/+$/, ""),
 
     timeout: 60000,
 
     headers: {
         "Content-Type": "application/json",
     },
+
 });
 
 

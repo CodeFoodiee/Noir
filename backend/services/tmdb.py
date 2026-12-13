@@ -135,7 +135,7 @@ def _fetch_movie_details(movie_id: int, session=None):
 
         if movie_id in negative_cache:
             return None
-        
+
     token = os.getenv("TMDB_ACCESS_TOKEN")
 
     if not token:
@@ -175,13 +175,13 @@ def _fetch_movie_details(movie_id: int, session=None):
                 params={"language": "en-US"},
                 timeout=(5, 10)
             )
-            
+
             if response.status_code == 429:
 
                 activate_tmdb_cooldown(response)
 
                 return None
-            
+
             if response.status_code in (404, 410):
 
                 with cache_lock:
@@ -193,29 +193,47 @@ def _fetch_movie_details(movie_id: int, session=None):
                 )
 
                 return None
-            
+
             response.raise_for_status()
 
             data = response.json()
 
     except (requests.exceptions.Timeout,
-            requests.exceptions.ConnectionError):
+            requests.exceptions.ConnectionError) as exc:
 
-        with cache_lock:
-            failure_cache[movie_id] = True
+             with cache_lock:
+                failure_cache[movie_id] = True
+
+                logger.warning(
+                "TMDB connection failure | movie_id=%s | error=%s",
+                movie_id,
+                type(exc).__name__
+            )
+
+                return None
+
+    except requests.exceptions.HTTPError as exc:
+
+        status_code = (
+            exc.response.status_code
+            if exc.response is not None
+            else "unknown"
+        )
 
         logger.warning(
-            "Temporary TMDB connection failure for movie ID %s",
-            movie_id
+            "TMDB HTTP failure | movie_id=%s | status=%s",
+            movie_id,
+            status_code
         )
 
         return None
 
-    except (requests.exceptions.RequestException, ValueError):
+    except (requests.exceptions.RequestException, ValueError) as exc:
 
         logger.warning(
-            "TMDB request failed for movie ID %s",
-            movie_id
+            "TMDB request failure | movie_id=%s | error=%s",
+            movie_id,
+            type(exc).__name__
         )
 
         return None

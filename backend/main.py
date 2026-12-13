@@ -1,3 +1,5 @@
+import logging
+
 from backend.middleware.security_headers import (
     SecurityHeadersMiddleware
 )
@@ -20,6 +22,8 @@ from backend.services.explainer import explain_recommendation
 from backend.config import CORS_ORIGINS
 from backend.middleware.rate_limit import RateLimitMiddleware
 
+logger = logging.getLogger("uvicorn.error")
+
 # Load trained models once when the server starts
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,18 +33,25 @@ async def lifespan(app: FastAPI):
     app.state.movies = movies
     app.state.vectors = vectors
 
-    print(f"NOIR: {len(movies):,} movies loaded successfully.")
+    logger.info(
+        "NOIR: %s movies loaded successfully.",
+        f"{len(movies):,}"
+    )
 
     yield
 
     get_ranked_recommendations.cache_clear()
-
+    logger.info("NOIR: Application shutdown complete.")
 
 app = FastAPI(
     title="Noir API",
     description="Intelligent Movie Discovery and Recommendation API",
     version="2.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
+    debug=False,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json"
 )
 
 # Global exception handling
