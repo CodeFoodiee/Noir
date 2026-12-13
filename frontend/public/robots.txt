@@ -1,0 +1,5 @@
+# Noir - Discover Cinema
+
+User-agent: *
+Allow: /
+Disallow: /api/
