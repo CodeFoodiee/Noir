@@ -8,7 +8,7 @@ import {
     Film,
 } from "lucide-react";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { searchMovies } from "../services/api";
 import useDebounce from "../hooks/useDebounce";
@@ -19,6 +19,7 @@ export default function SearchBar({
     onQueryChange,
     onDiscover,
 }) {
+    const shouldReduceMotion = useReducedMotion();
     const [suggestions, setSuggestions] = useState([]);
     const [selectedMovie, setSelectedMovie] = useState(null);
     const [isOpen, setIsOpen] = useState(false);
@@ -28,6 +29,8 @@ export default function SearchBar({
 
     const searchRef = useRef(null);
     const inputRef = useRef(null);
+    const navigationMode = useRef("mouse");
+    const lastMousePosition = useRef(null);
     const listId = useId();
 
     const debouncedQuery = useDebounce(query, 300);
@@ -103,7 +106,7 @@ useEffect(() => {
     };
 
 }, [isOpen]);
-    
+
 // Smooth keyboard navigation inside suggestions
 useEffect(() => {
     if (!isOpen || activeIndex < 0) return;
@@ -124,16 +127,16 @@ useEffect(() => {
     if (optionRect.bottom > dropdownRect.bottom) {
         dropdown.scrollBy({
             top: optionRect.bottom - dropdownRect.bottom + 8,
-            behavior: "smooth",
+            behavior:shouldReduceMotion ? "instant" : "smooth",
         });
     } else if (optionRect.top < dropdownRect.top) {
         dropdown.scrollBy({
             top: optionRect.top - dropdownRect.top - 8,
-            behavior: "smooth",
+            behavior:shouldReduceMotion ? "instant" : "smooth",
         });
     }
 
-}, [activeIndex, isOpen, listId]);
+}, [activeIndex, isOpen, listId, shouldReduceMotion]);
 
 
     // Retrieve movie suggestions
@@ -225,11 +228,14 @@ useEffect(() => {
 
     // Keyboard navigation
     function handleKeyDown(event) {
-        if (event.key === "ArrowDown") {
+       if (event.key === "ArrowDown") {
             event.preventDefault();
+
+            navigationMode.current = "keyboard";
+
             setIsOpen(true);
 
-            setActiveIndex((previous) =>
+            setActiveIndex(previous =>
                 Math.min(previous + 1, suggestions.length - 1)
             );
         }
@@ -237,7 +243,9 @@ useEffect(() => {
         if (event.key === "ArrowUp") {
             event.preventDefault();
 
-            setActiveIndex((previous) =>
+            navigationMode.current = "keyboard";
+
+            setActiveIndex(previous =>
                 Math.max(previous - 1, 0)
             );
         }
@@ -249,7 +257,7 @@ useEffect(() => {
             suggestions[activeIndex]
         ) {
             event.preventDefault();
-            
+
             const movie = suggestions[activeIndex];
 
             selectMovie(movie);
@@ -280,9 +288,7 @@ useEffect(() => {
         }
 
         setIsOpen(false);
-        if (window.matchMedia("(max-width: 768px)").matches) {
-            inputRef.current?.blur();
-        }
+        document.activeElement?.blur();
         onDiscover(selectedMovie);
     }
 
@@ -363,7 +369,7 @@ useEffect(() => {
     style={{
         maxHeight: dropdownLayout.maxHeight,
     }}
-    initial={{
+    initial={shouldReduceMotion? false:{
         opacity: 0,
         y: dropdownLayout.direction === "up" ? 8 : -8,
     }}
@@ -372,7 +378,7 @@ useEffect(() => {
         opacity: 0,
         y: dropdownLayout.direction === "up" ? 8 : -8,
     }}
-    transition={{ duration: 0.2 }}
+    transition={{ duration:shouldReduceMotion? 0 : 0.2 }}
 >
                             <div id={listId} role="listbox">
 
@@ -402,9 +408,25 @@ useEffect(() => {
                                                     ? "highlighted"
                                                     : ""
                                             }`}
-                                            onMouseMove={() =>
-                                                setActiveIndex(index)
-                                            }
+                                            onMouseMove={(event) => {
+                                                const previous = lastMousePosition.current;
+
+                                                const hasMoved =
+                                                    !previous ||
+                                                    previous.x !== event.clientX ||
+                                                    previous.y !== event.clientY;
+
+                                                if (!hasMoved) return;
+
+                                                lastMousePosition.current = {
+                                                    x: event.clientX,
+                                                    y: event.clientY
+                                                };
+
+                                                navigationMode.current = "mouse";
+
+                                                setActiveIndex(index);
+                                            }}
                                             onMouseDown={(event) =>
                                                 event.preventDefault()
                                             }

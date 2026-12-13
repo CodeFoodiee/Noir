@@ -1,7 +1,7 @@
 
 import { useState, memo } from "react";
 import { Star, ChevronDown } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 
 import Explanation from "./Explanation";
 
@@ -13,6 +13,7 @@ function MovieCard({
     index,
 }) {
 
+    const shouldReduceMotion = useReducedMotion();
     const [imageError, setImageError] = useState(null);
     const [aboutOpen, setAboutOpen] = useState(false);
 
@@ -21,11 +22,11 @@ function MovieCard({
     return (
         <motion.article
             className="movie-card"
-            initial={{ opacity: 0, y: 20 }}
+            initial={shouldReduceMotion? false :{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
-                duration: 0.5,
-                delay: (index % 5) * 0.07,
+                duration: shouldReduceMotion? 0 : 0.5,
+                delay:shouldReduceMotion? 0 : (index % 5) * 0.07,
             }}
         >
 
@@ -99,7 +100,7 @@ function MovieCard({
             <motion.span
                 animate={{ rotate: aboutOpen ? 180 : 0 }}
                 transition={{
-                    duration: 1.5,
+                    duration: shouldReduceMotion? 0 : 1.5,
                     ease: [0.65, 0, 0.22, 1],
                 }}
             >
@@ -111,11 +112,11 @@ function MovieCard({
             <AnimatePresence initial={false}>
                 {aboutOpen && (
                     <motion.div
-                        initial={{ height: 0, opacity: 0 }}
+                        initial={shouldReduceMotion? false:{ height: 0, opacity: 0 }}
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
                         transition={{
-                            duration: 0.4,
+                            duration: shouldReduceMotion? 0 : 0.4,
                             ease: [0.65, 0, 0.22, 1],
                         }}
                         className="movie-about-content"

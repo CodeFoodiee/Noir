@@ -8,9 +8,10 @@
 
     --text-primary: #F5F5F5;
     --text-secondary: #AAAAAA;
-    --text-muted: #808080;
+    --text-muted: #888888;
 
     --border: #333333;
+    --border-interactive: #666666;
 
     /* Layout */
     --max-width: 1400px;
@@ -40,6 +41,8 @@ html {
     scroll-behavior: smooth;
     scrollbar-width: thin;
     scrollbar-color: #444444 var(--background);
+
+    scrollbar-gutter: stable;
 }
 
 body {

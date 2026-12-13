@@ -1,6 +1,6 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useMemo, lazy, Suspense } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { LoaderCircle, AlertCircle } from "lucide-react";
 
 import Navbar from "./components/Navbar";
@@ -26,10 +26,21 @@ const About = lazy(() => import("./components/About.jsx"));
 
 
 export default function App() {
-    
+
+    const shouldReduceMotion = useReducedMotion();
+
     // Navigation
     const [page, setPage] = useState("discover");
     const isOnline = useNetworkStatus();
+
+    // Reset scroll position when navigating between pages
+    useLayoutEffect(() => {
+        window.scrollTo({
+            top: 0,
+            left: 0,
+            behavior: "instant",
+        });
+    }, [page]);
 
     // Movie search
     const [query, setQuery] = useState("");
@@ -66,11 +77,11 @@ export default function App() {
 }, [selectedMovie, heroDetails]);
 
     const missingMetadataCount = useMemo(() => {
-    
+
         return discovery?.recommendations.filter(
             movie => !movie.details
         ).length ?? 0;
-    
+
     }, [discovery]);
 
     const [recoveringMetadata, setRecoveringMetadata] = useState(false);
@@ -409,7 +420,25 @@ async function retryMissingMetadata() {
 
     return (
         <div className={`noir-app ${isDiscoveryMode && page === "discover" ? "discovery-active" : ""}`}>
-            <Navbar page={page} onNavigate={setPage} onHome={goHome} dockRef={dockSlot} />
+
+              <Navbar
+                    page={page}
+                    onNavigate={setPage}
+                    onHome={goHome}
+                    dockRef={dockSlot}
+                     >
+                    <div
+                    ref={searchLayer}
+                    className="persistent-search"
+                    hidden={page !== "discover"}
+                    >
+                    <SearchBar
+                        query={query}
+                        onQueryChange={setQuery}
+                        onDiscover={handleDiscover}
+                    />
+                </div>
+            </Navbar>
 
             <main className="container persistent-home" hidden={page !== "discover"}
                 inert={isDiscoveryMode || page !== "discover"}>
@@ -428,10 +457,10 @@ async function retryMissingMetadata() {
                     <motion.main
                         key="discovery"
                         className="discovery-layout"
-                        initial={{ opacity: 1 }}
+                        initial={shouldReduceMotion? false : { opacity: 1 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 1.5, ease: [0.65, 0, 0.22, 1] }}
+                        transition={{ duration:shouldReduceMotion ? 0 : 1.5, ease: [0.65, 0, 0.22, 1] }}
                     >
 
                         <AnimatePresence propagate>
@@ -453,9 +482,10 @@ async function retryMissingMetadata() {
 
                         <motion.div
                             className="discovery-content"
-                            initial={{ opacity: 0, y: 20 }}
+                            initial={shouldReduceMotion? false : { opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 1.5, ease: [0.65, 0, 0.22, 1] }}
+                            transition={{ duration:shouldReduceMotion? 0 : 1.5,
+                                ease: [0.65, 0, 0.22, 1] }}
                         >
 
                          {/* Progressive hero loading */}
@@ -474,21 +504,21 @@ async function retryMissingMetadata() {
              {/* Error state */}
 
                 {error && (
-                
+
                     <div
                         className="discovery-error"
                         role="alert"
                     >
-                    
+
                         <AlertCircle size={32} />
-                
+
                         <h3>{error.title}</h3>
-                
+
                         <p>{error.message}</p>
-                
+
                     {error.type === "rate-limit" &&
                         retryRemaining > 0 && (
-                        
+
                             <div
                                 className="retry-countdown"
                                 role="timer"
@@ -498,7 +528,7 @@ async function retryMissingMetadata() {
                                 ).padStart(2, "0")}
 
                                 :
-                            
+
                                 {String(
                                     retryRemaining % 60
                                 ).padStart(2, "0")}
@@ -511,24 +541,24 @@ async function retryMissingMetadata() {
                             className="retry-button"
                             disabled={retryRemaining > 0}
                             onClick={() => {
-                            
+
                                 if (retryUntil > Date.now()) return;
-                            
+
                                 setRetryUntil(0);
-                            
+
                                 setRetryCount(
                                     previous => previous + 1
                                 );
-                            
+
                             }}
                             >
                             {retryRemaining > 0
                                 ? `Retry in ${retryRemaining}s`
                                 : "Try Again"}
                         </button>
-                        
+
                     </div>
-                
+
                 )}
 
 
@@ -689,12 +719,9 @@ async function retryMissingMetadata() {
                 </main>
             )}
 
-            <div ref={searchLayer} className="persistent-search" hidden={page !== "discover"}>
-                <SearchBar query={query} onQueryChange={setQuery} onDiscover={handleDiscover} />
-            </div>
             <Footer />
             <NetworkStatus isOnline={isOnline} />
         </div>
     );
-    
+
 }

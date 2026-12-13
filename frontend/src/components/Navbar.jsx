@@ -1,5 +1,5 @@
 
-export default function Navbar({ page, onNavigate, onHome, dockRef }) {
+export default function Navbar({ page, onNavigate, onHome, dockRef, children }) {
     return (
         <header className="navbar">
             <div className="navbar-inner container">
@@ -13,6 +13,8 @@ export default function Navbar({ page, onNavigate, onHome, dockRef }) {
                 </button>
 
                 <div className="navbar-search-slot" ref={dockRef} aria-hidden="true" />
+
+                {children}
 
                 <nav className="navbar-links">
 

@@ -58,7 +58,35 @@ html { overflow-x: clip; }
     .discovery-active .persistent-search .search-container { flex: 1; width: auto; }
     .discovery-active .persistent-search .discover-button { flex: none; width: auto; }
 }
+/* ==================================
+   GLOBAL REDUCED MOTION ACCESSIBILITY
+   ================================== */
+
 @media (prefers-reduced-motion: reduce) {
-    .noir-app { --transition-duration: 0ms; }
-    .noir-app > main.persistent-home { transition: none; }
+
+    .noir-app {
+        --transition-duration: 0ms;
+        --hover-duration: 0ms;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    .skeleton-shimmer {
+        background: #202020;
+    }
+
+    .movie-poster:hover {
+        transform: none;
+    }
+
+    .noir-app:not(.discovery-active) > main.discovery-layout {
+        visibility: hidden;
+    }
+
 }

@@ -1,5 +1,5 @@
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
 import {
     BrainCircuit,
@@ -81,13 +81,15 @@ const technologies = [
 
 export default function About() {
 
+const shouldReduceMotion = useReducedMotion();
+
     return (
         <motion.section
             className="noir-about"
-            initial={{ opacity: 0, y: 20 }}
+            initial={shouldReduceMotion? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
-                duration: 0.6,
+                duration:shouldReduceMotion? 0 : 0.6,
                 ease: [0.22, 1, 0.36, 1],
             }}
         >

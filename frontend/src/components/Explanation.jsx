@@ -1,10 +1,12 @@
 
 import { useState } from "react";
 import { ChevronDown, Lightbulb } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 
 export default function Explanation({ explanation }) {
+
+    const shouldReduceMotion = useReducedMotion();
 
     const [isOpen, setIsOpen] = useState(false);
 
@@ -41,10 +43,10 @@ export default function Explanation({ explanation }) {
                 {isOpen && (
                     <motion.div
                         className="explanation-content"
-                        initial={{ height: 0, opacity: 0 }}
+                        initial={shouldReduceMotion? false:{ height: 0, opacity: 0 }}
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.4 }}
+                        transition={{ duration:shouldReduceMotion? 0 : 0.4 }}
                     >
 
                         {groups.length === 0 ? (

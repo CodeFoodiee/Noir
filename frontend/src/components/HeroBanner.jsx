@@ -1,11 +1,13 @@
 
 import { Star, CalendarDays, Clock, ExternalLink } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { memo } from "react";
 
 function HeroBanner({ movie , loading=false }) {
 
-    if (!movie) return null;
+const shouldReduceMotion = useReducedMotion();
+
+if (!movie) return null;
 
     const details = movie.details || {};
 
@@ -18,10 +20,10 @@ function HeroBanner({ movie , loading=false }) {
     return (
         <motion.section
             className="noir-hero"
-            initial={{ opacity: 0, y: 25 }}
+            initial={shouldReduceMotion? false : { opacity: 0, y: 25 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
-                duration: 0.8,
+                duration:shouldReduceMotion? 0 : 0.8,
                 ease: [0.22, 1, 0.36, 1],
             }}
         >
