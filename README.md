@@ -48,6 +48,9 @@ Version 2 separates the machine learning and API layer from the presentation lay
 - Offline notifications, rate-limit countdown, error boundary and graceful metadata fallback.
 - Production security headers, restricted backend CORS and request validation.
 - Automated testing, dependency audits and cloud deployment through GitHub Actions.
+- URL-based movie discovery with shareable links.
+- Browser Back and Forward navigation.
+- Selected movie restoration after page refresh.
 
 ## Technology Stack
 
@@ -69,6 +72,7 @@ Version 2 separates the machine learning and API layer from the presentation lay
 | Jupyter | Model development notebooks |
 | GitHub Actions | Continuous integration and deployment |
 | Vercel / Render | Frontend and backend hosting |
+| React Router | Client-side routing and browser history |
 
 ## System Architecture
 

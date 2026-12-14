@@ -1,6 +1,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useMemo, lazy, Suspense } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useLocation, useNavigate } from "react-router";
 import { LoaderCircle, AlertCircle } from "lucide-react";
 
 import Navbar from "./components/Navbar";
@@ -27,10 +28,17 @@ const About = lazy(() => import("./components/About.jsx"));
 
 export default function App() {
 
+    const navigate = useNavigate()
+    const location = useLocation()
+
     const shouldReduceMotion = useReducedMotion();
 
     // Navigation
-    const [page, setPage] = useState("discover");
+
+    const page = location.pathname === "/about"
+        ? "about"
+        : "discover";
+
     const isOnline = useNetworkStatus();
 
     // Reset scroll position when navigating between pages
@@ -40,7 +48,7 @@ export default function App() {
             left: 0,
             behavior: "instant",
         });
-    }, [page]);
+    }, [location.pathname]);
 
     // Movie search
     const [query, setQuery] = useState("");
@@ -69,12 +77,17 @@ export default function App() {
 
     return {
         ...selectedMovie,
+
+        title: discovery?.selected_movie?.id === selectedMovie.id
+        ? discovery.selected_movie.title
+        : selectedMovie.title,
+
         details: heroDetails?.id === selectedMovie.id
             ? heroDetails
             : null,
     };
 
-}, [selectedMovie, heroDetails]);
+}, [selectedMovie, heroDetails, discovery]);
 
     const missingMetadataCount = useMemo(() => {
 
@@ -95,13 +108,91 @@ export default function App() {
     const flight = useRef(null);
     const flightEnd = useRef(0);
     const metadataRecovery = useRef(null);
+    const [lastDiscoveryPath, setLastDiscoveryPath] = useState("/");
+    const [previousLocationKey, setPreviousLocationKey] = useState(null);
 
     const docked = isDiscoveryMode;
 
-// Cleanup metadata recovery on unmount
+
+const path = location.pathname;
+const routeMatch = path.match(/^\/discover\/(\d+)\/?$/);
+const movieId = routeMatch ? Number(routeMatch[1]) : null;
+
+const invalidPath =
+    path !== "/" &&
+    path !== "/about" &&
+    (
+        !movieId ||
+        movieId > 2147483647
+    );
+
 useEffect(() => {
-    return () => metadataRecovery.current?.abort();
-    }, []);
+    if (invalidPath) {
+        navigate("/", { replace: true });
+    }
+}, [invalidPath, navigate]);
+
+if (previousLocationKey !== location.key) {
+
+    setPreviousLocationKey(location.key);
+
+    if (!invalidPath && path !== "/about") {
+
+        setLastDiscoveryPath(path);
+
+        if (path === "/") {
+
+            setQuery("");
+            setSelectedMovie(null);
+            setDiscovery(null);
+            setHeroDetails(null);
+            setHeroLoading(false);
+            setLoading(false);
+            setError(null);
+            setRecoveringMetadata(false);
+
+        } else if (selectedMovie?.id !== movieId) {
+
+            const historyMovie = location.state?.movie;
+
+            const movie = {
+                id: movieId,
+                title: historyMovie?.id === movieId
+                    ? historyMovie.title
+                    : `Movie ${movieId}`
+            };
+
+            const isCoolingDown = retryRemaining > 0;
+
+            setQuery(movie.title);
+            setSelectedMovie(movie);
+            setDiscovery(null);
+            setHeroDetails(null);
+            setHeroLoading(true);
+            setLoading(!isCoolingDown);
+            setRecoveringMetadata(false);
+
+            setError(isCoolingDown ? {
+                type: "rate-limit",
+                title: "Too many requests",
+                message: "Please wait before trying again."
+            } : null);
+
+        }
+
+    }
+
+}
+
+// Cancel metadata recovery when the selected movie changes
+// or the application unmounts.
+useLayoutEffect(() => {
+    return () => {
+        metadataRecovery.current?.abort();
+        metadataRecovery.current = null;
+    };
+}, [selectedMovie]);
+
 
 // Search bar positioning and animation
     useLayoutEffect(() => {
@@ -233,6 +324,13 @@ useEffect(() => {
 
                 if (!controller.signal.aborted) {
                     setDiscovery(data);
+
+                    setQuery(previous =>
+                    previous === `Movie ${selectedMovie.id}`
+                        ? data.selected_movie.title
+                        : previous
+                );
+
                 }
 
             } catch(requestError) {
@@ -363,67 +461,79 @@ async function retryMissingMetadata() {
 }
 
     // Return to the original homepage
+
     function goHome() {
 
-        setPage("discover");
-        setQuery("");
-        setSelectedMovie(null);
-        setDiscovery(null);
-        setHeroDetails(null);
-        setHeroLoading(false);
-        setLoading(false);
-        setError(null);
-
-        window.scrollTo({
-            top: 0,
-            behavior: "instant",
-        });
-
-    }
-
-
-    // Start movie discovery
-    function handleDiscover(movie) {
-
-        if (!movie) return;
-        if(retryUntil > Date.now()) return;
-
-        setPage("discover");
-        setQuery(movie.title);
-
-        if (selectedMovie?.id === movie.id) {
-
-            if (error) {
-                setRetryCount((previous) => previous + 1);
-            }
-
+        if (location.pathname !== "/") {
+            navigate("/");
         } else {
-
-            setDiscovery(null);
-            setHeroDetails(null);
-            setHeroLoading(true);
-            setError(null);
-            setLoading(true);
-            setSelectedMovie(movie);
-            metadataRecovery.current?.abort();
-            metadataRecovery.current = null;
-            setRecoveringMetadata(false);
+            setQuery("");
         }
 
         window.scrollTo({
             top: 0,
-            behavior: "instant",
+            behavior: "instant"
         });
 
     }
 
+ // handle navigation
+
+function handleNavigate(nextPage) {
+
+    const targetPath = nextPage === "about"
+        ? "/about"
+        : lastDiscoveryPath;
+
+    if (location.pathname !== targetPath) {
+
+        navigate(targetPath, {
+            state: nextPage === "discover" && selectedMovie
+                ? { movie: selectedMovie }
+                : null
+        });
+
+    }
+
+}
+
+    // Start movie discovery
+
+    function handleDiscover(movie) {
+
+        if (!movie) return;
+        if (retryUntil > Date.now()) return;
+
+        const moviePath = `/discover/${movie.id}`;
+
+        if (location.pathname === moviePath) {
+
+            setQuery(movie.title);
+
+            if (error) {
+                setRetryCount(previous => previous + 1);
+            }
+
+            return;
+        }
+
+        navigate(moviePath, {
+            state: {
+                movie: {
+                    id: movie.id,
+                    title: movie.title
+                }
+            }
+        });
+
+    }
 
     return (
         <div className={`noir-app ${isDiscoveryMode && page === "discover" ? "discovery-active" : ""}`}>
 
               <Navbar
                     page={page}
-                    onNavigate={setPage}
+                    onNavigate={handleNavigate}
                     onHome={goHome}
                     dockRef={dockSlot}
                      >
