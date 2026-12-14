@@ -25,6 +25,11 @@
 
         <meta name="robots" content="index, follow" />
 
+        <link
+        rel="canonical"
+        href="https://noir-psi-five.vercel.app/"
+        />
+
         <!-- Browser appearance -->
 
         <meta name="theme-color" content="#0B1016" />
@@ -55,6 +60,23 @@
 
         <meta property="og:locale" content="en_GB" />
 
+        <meta
+            property="og:url"
+            content="https://noir-psi-five.vercel.app/"
+        />
+
+        <meta
+            property="og:image"
+            content="https://noir-psi-five.vercel.app/og-image.png"
+        />
+
+        <meta property="og:image:type" content="image/png" />
+
+        <meta
+            property="og:image:alt"
+            content="Noir — Find your next favourite film."
+        />
+
         <!-- Twitter / X metadata -->
 
         <meta
@@ -72,7 +94,51 @@
             content="Find your next favourite film through intelligent recommendations and cinematic discovery."
         />
 
+        <meta
+            name="twitter:image"
+            content="https://noir-psi-five.vercel.app/og-image.png"
+        />
+
+        <meta
+            name="twitter:image:alt"
+            content="Noir — Find your next favourite film."
+        />
+
     </head>
+
+
+    <!-- Structured Data -->
+    
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Noir",
+        "alternateName": "Noir — Discover Cinema",
+        "url": "https://noir-psi-five.vercel.app/",
+        "description": "Discover extraordinary films through intelligent movie recommendations powered by machine learning and explainable recommendations.",
+        "applicationCategory": "EntertainmentApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript and an internet connection.",
+        "image": "https://noir-psi-five.vercel.app/og-image.png",
+        "softwareVersion": "2.0.0",
+        "isAccessibleForFree": true,
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "featureList": [
+            "Intelligent movie recommendations",
+            "Content-based filtering",
+            "Cosine similarity scoring",
+            "Explainable recommendations",
+            "Live movie search",
+            "Cinematic movie discovery"
+        ]
+    }
+    </script>
+
 
     <body>
 
