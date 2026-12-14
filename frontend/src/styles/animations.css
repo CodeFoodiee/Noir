@@ -45,19 +45,77 @@
 }
 /* Avoid horizontal page overflow during sidebar entrance. */
 html { overflow-x: clip; }
+
+/* Mobile search has its own destination outside the navbar. */
+.mobile-search-dock { display: none; }
+
 @media (max-width: 768px) {
-    .navbar-inner { gap: 12px; }
-    .discovery-active .navbar-inner { flex-wrap: wrap; padding-bottom: 12px; }
-    .discovery-active .navbar-search-slot { order: 3; flex: 0 0 100%; }
-    .navbar-search-slot { height: var(--search-height); }
-    .discovery-active .navbar-logo { margin-right: auto; }
+    .noir-app {
+        --header-height: 64px;
+        padding-top: var(--header-height);
+    }
+
+    .noir-app .navbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        z-index: 100;
+    }
+
+    .navbar-inner {
+        box-sizing: border-box;
+        height: var(--header-height);
+        min-height: var(--header-height);
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .navbar-search-slot { display: none; }
+
+    .noir-app.discovery-active {
+        padding-top: calc(var(--header-height) + var(--search-height) + 24px);
+    }
+
+    .discovery-active > .mobile-search-dock {
+        display: block;
+        position: fixed;
+        top: var(--header-height);
+        left: 0;
+        right: 0;
+        z-index: 99;
+        padding: 12px 16px;
+        background: var(--background);
+    }
+
+    .mobile-search-slot {
+        width: 100%;
+        height: var(--search-height);
+    }
+
+    .noir-app.discovery-active > main.persistent-home {
+        top: var(--header-height);
+        height: calc(100dvh - var(--header-height) - 64px);
+    }
+
+
+    .noir-app:not(.discovery-active) > main.discovery-layout {
+        top: calc(
+            var(--header-height) +
+            var(--search-height) + 24px
+        );
+        left: 0;
+        right: 0;
+        width: 100%;
+        transform: none;
+    }
+
 }
-@media (max-width: 480px) {
-    .home-search-slot { height: calc(2 * var(--search-height) + 10px); }
-    .discovery-active .persistent-search .movie-search { flex-direction: row; }
-    .discovery-active .persistent-search .search-container { flex: 1; width: auto; }
-    .discovery-active .persistent-search .discover-button { flex: none; width: auto; }
-}
+
 /* ==================================
    GLOBAL REDUCED MOTION ACCESSIBILITY
    ================================== */

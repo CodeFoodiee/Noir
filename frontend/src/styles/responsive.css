@@ -19,7 +19,7 @@
     }
     .mobile-preferences-toggle span { flex: 1; }
     .mobile-preferences-toggle svg { color: var(--primary); flex-shrink: 0; }
-    .mobile-preferences-toggle svg:last-child { transition: transform 1000ms ease; }
+    .mobile-preferences-toggle svg:last-child { transition: transform 1000ms ease }
     .mobile-preferences-toggle[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
     .preferences-panel {
         display: grid;
@@ -94,10 +94,6 @@
 /* Compact mobile header */
 
 @media (max-width: 768px) {
-    .noir-app {
-        padding-top: 8px;
-    }
-
     .navbar-inner {
         min-height: 64px;
     }

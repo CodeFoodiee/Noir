@@ -1,5 +1,5 @@
 
-import { useEffect, useLayoutEffect, useRef, useState, useMemo, lazy, Suspense } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useMemo,useSyncExternalStore, lazy, Suspense } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLocation, useNavigate } from "react-router";
 import { LoaderCircle, AlertCircle } from "lucide-react";
@@ -25,6 +25,19 @@ import ServiceNotice from "./components/ServiceNotice";
 
 const About = lazy(() => import("./components/About.jsx"));
 
+function subscribeToMobile(callback) {
+    const media = window.matchMedia("(max-width: 768px)");
+
+    media.addEventListener("change", callback);
+
+    return () => {
+        media.removeEventListener("change", callback);
+    };
+}
+
+function getMobileSnapshot() {
+    return window.matchMedia("(max-width: 768px)").matches;
+}
 
 export default function App() {
 
@@ -32,6 +45,11 @@ export default function App() {
     const location = useLocation()
 
     const shouldReduceMotion = useReducedMotion();
+
+    const isMobile = useSyncExternalStore(
+    subscribeToMobile,
+    getMobileSnapshot
+    );
 
     // Navigation
 
@@ -100,9 +118,10 @@ export default function App() {
     const [recoveringMetadata, setRecoveringMetadata] = useState(false);
 
 
-    // The form stays mounted in a single fixed layer. Empty slots define its exact home and header geometry without cloning or reparenting it.
+    // The form stays mounted in a single fixed layer. Empty slots define its exact home, desktop header and mobile dock geometry without cloning or reparenting it.
     const homeSlot = useRef(null);
     const dockSlot = useRef(null);
+    const mobileDockSlot = useRef(null);
     const searchLayer = useRef(null);
     const previousMode = useRef(null);
     const flight = useRef(null);
@@ -197,8 +216,11 @@ useLayoutEffect(() => {
 // Search bar positioning and animation
     useLayoutEffect(() => {
         const layer = searchLayer.current;
-        const target = docked ? dockSlot.current : homeSlot.current;
-        if (!layer || !target || page !== "discover") {
+        const mobileMedia = window.matchMedia("(max-width: 768px)");
+        const getTarget = () => docked
+            ? (mobileMedia.matches ? mobileDockSlot.current : dockSlot.current)
+            : homeSlot.current;
+        if (!layer || !getTarget() || page !== "discover") {
             flight.current?.cancel();
             flight.current = null;
             previousMode.current = null;
@@ -217,6 +239,8 @@ useLayoutEffect(() => {
         let lastTarget = null;
 
         function place(duration = 0) {
+            const target = getTarget();
+            if (!target) return;
             const end = target.getBoundingClientRect();
             if (!end.width) return;
             const next = geometry(end);
@@ -243,12 +267,17 @@ useLayoutEffect(() => {
         place(modeChanged ? 1500 : 0);
         const update = () => place(Math.max(0, flightEnd.current - performance.now()));
         const observer = new ResizeObserver(update);
-        observer.observe(target);
-        if (target.parentElement) observer.observe(target.parentElement);
+        for (const target of [homeSlot.current, dockSlot.current, mobileDockSlot.current]) {
+            if (!target) continue;
+            observer.observe(target);
+            if (target.parentElement) observer.observe(target.parentElement);
+        }
+        mobileMedia.addEventListener("change", update);
         window.addEventListener("resize", update);
         window.addEventListener("scroll", update, { passive: true });
         return () => {
             observer.disconnect();
+            mobileMedia.removeEventListener("change", update);
             window.removeEventListener("resize", update);
             window.removeEventListener("scroll", update);
         };
@@ -550,6 +579,10 @@ function handleNavigate(nextPage) {
                 </div>
             </Navbar>
 
+            <div className="mobile-search-dock" aria-hidden="true">
+                <div className="mobile-search-slot" ref={mobileDockSlot} />
+            </div>
+
             <main className="container persistent-home" hidden={page !== "discover"}
                 inert={isDiscoveryMode || page !== "discover"}>
                 <section className="landing">
@@ -564,14 +597,32 @@ function handleNavigate(nextPage) {
 
             <AnimatePresence>
                 {page === "discover" && isDiscoveryMode && (
-                    <motion.main
-                        key="discovery"
-                        className="discovery-layout"
-                        initial={shouldReduceMotion? false : { opacity: 1 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration:shouldReduceMotion ? 0 : 1.5, ease: [0.65, 0, 0.22, 1] }}
-                    >
+
+                            <motion.main
+                                key="discovery"
+                                className="discovery-layout"
+                                initial={
+                                    shouldReduceMotion
+                                        ? false
+                                        : isMobile
+                                            ? { opacity: 0, y: 20 }
+                                            : { opacity: 1 }
+                                }
+                                animate={
+                                    isMobile
+                                        ? { opacity: 1, y: 0 }
+                                        : { opacity: 1 }
+                                }
+                                exit={
+                                    isMobile && !shouldReduceMotion
+                                        ? { opacity: 0, y: 20 }
+                                        : { opacity: 0 }
+                                }
+                                transition={{
+                                    duration: shouldReduceMotion ? 0 : 1.5,
+                                    ease: [0.65, 0, 0.22, 1],
+                                }}
+                            >
 
                         <AnimatePresence propagate>
 
@@ -590,13 +641,20 @@ function handleNavigate(nextPage) {
                         </AnimatePresence>
 
 
-                        <motion.div
-                            className="discovery-content"
-                            initial={shouldReduceMotion? false : { opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration:shouldReduceMotion? 0 : 1.5,
-                                ease: [0.65, 0, 0.22, 1] }}
-                        >
+
+                            <motion.div
+                                className="discovery-content"
+                                initial={
+                                    shouldReduceMotion || isMobile
+                                        ? false
+                                        : { opacity: 0, y: 20 }
+                                }
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{
+                                    duration: shouldReduceMotion || isMobile ? 0 : 1.5,
+                                    ease: [0.65, 0, 0.22, 1],
+                                }}
+                            >
 
                          {/* Progressive hero loading */}
 

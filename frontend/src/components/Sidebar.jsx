@@ -1,8 +1,21 @@
-
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { SlidersHorizontal, ChevronDown } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
+
+function subscribeToMobile(callback) {
+    const media = window.matchMedia("(max-width: 768px)");
+
+    media.addEventListener("change", callback);
+
+    return () => {
+        media.removeEventListener("change", callback);
+    };
+}
+
+function getMobileSnapshot() {
+    return window.matchMedia("(max-width: 768px)").matches;
+}
 
 export default function Sidebar({
     topN,
@@ -15,17 +28,36 @@ export default function Sidebar({
     const [expanded, setExpanded] = useState(false);
     const panelId = useId();
 
+    const isMobile = useSyncExternalStore(
+        subscribeToMobile,
+        getMobileSnapshot
+    );
+
+    const shouldReduceMotion = useReducedMotion();
+
+    const disableAnimation = isMobile || shouldReduceMotion;
+
     return (
-        <motion.aside
-            className="preferences-sidebar"
-            initial={{ x: -300, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -300, opacity: 0 }}
-            transition={{
-                duration: 1.5,
-                ease: [0.65, 0, 0.22, 1],
-            }}
-        >
+
+            <motion.aside
+                className="preferences-sidebar"
+                initial={
+                    disableAnimation
+                        ? false
+                        : { x: -300, opacity: 0 }
+                }
+                animate={{ x: 0, opacity: 1 }}
+                exit={
+                    disableAnimation
+                        ? { x: 0, opacity: 1 }
+                        : { x: -300, opacity: 0 }
+                }
+                transition={{
+                    duration: disableAnimation ? 0 : 1.5,
+                    ease: [0.65, 0, 0.22, 1],
+                }}
+            >
+
             <div className="sidebar-heading">
                 <SlidersHorizontal size={20} />
                 <h2>Preferences</h2>
