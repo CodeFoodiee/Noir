@@ -11,7 +11,14 @@ A cinematic, explainable movie recommendation system powered by machine learning
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Scikit-learn](https://img.shields.io/badge/Scikit--learn-F7931E?logo=scikitlearn&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
-![Version](https://img.shields.io/badge/Version-2.0--development-D4AF37)
+![Version](https://img.shields.io/badge/Version-2.0--pre--release-D4AF37)
+![CI](https://github.com/CodeFoodiee/Noir/actions/workflows/ci.yml/badge.svg?branch=development/v2)
+![Vercel](https://img.shields.io/badge/Frontend-Vercel-000000?logo=vercel)
+![Render](https://img.shields.io/badge/Backend-Render-46E3B7?logo=render&logoColor=black)
+
+**[Live Demo](https://noir-psi-five.vercel.app/) · [API Documentation](https://noir-api-i7sp.onrender.com/docs) · [Original v1](https://github.com/CodeFoodiee/Noir/tree/v1.0.0)**
+
+<img src="frontend/public/og-image.png" alt="Noir cinematic promotional banner" width="900">
 
 </div>
 
@@ -23,11 +30,11 @@ Noir is a content-based movie discovery platform that recommends films using the
 
 Version 2 separates the machine learning and API layer from the presentation layer, replacing the original Streamlit interface with React and FastAPI. It combines natural language processing, explainable recommendations and a cinematic black-and-gold interface.
 
-> **Development status:** This branch contains Noir v2 in active development. For the original stable Streamlit version, use the [`v1.0.0` tag](https://github.com/CodeFoodiee/Noir/tree/v1.0.0).
+> **Development status:** Noir v2 is deployed on Vercel and Render and is undergoing final release validation. The official v2.0.0 Git tag has not yet been published. For the original stable Streamlit version, use the [`v1.0.0` tag](https://github.com/CodeFoodiee/Noir/tree/v1.0.0).
 
 ## Features
 
-- Content-based recommendations across approximately 4,800 movies.
+- Content-based recommendations across 4,803 movies.
 - TF-IDF vectorization and cosine similarity ranking.
 - Live movie search with debounced suggestions.
 - Cinematic hero banners and a 1.5-second search transition.
@@ -37,7 +44,10 @@ Version 2 separates the machine learning and API layer from the presentation lay
 - Concurrent metadata requests, retry handling and server-side caching.
 - Fallbacks for unavailable movie artwork and metadata.
 - Dedicated About page and TMDB attribution.
-- Automated backend and recommendation engine tests.
+- Keyboard navigation, screen-reader labels and reduced-motion support.
+- Offline notifications, rate-limit countdown, error boundary and graceful metadata fallback.
+- Production security headers, restricted backend CORS and request validation.
+- Automated testing, dependency audits and cloud deployment through GitHub Actions.
 
 ## Technology Stack
 
@@ -57,6 +67,8 @@ Version 2 separates the machine learning and API layer from the presentation lay
 | python-dotenv | Environment configuration |
 | Pytest | Automated testing |
 | Jupyter | Model development notebooks |
+| GitHub Actions | Continuous integration and deployment |
+| Vercel / Render | Frontend and backend hosting |
 
 ## System Architecture
 
@@ -66,7 +78,7 @@ flowchart TD
     B --> C[TF-IDF Vectorization]
     C --> D[Serialized Models and Movie Metadata]
     D --> E[Recommendation Engine]
-    F[React Interface] <-->|REST API / JSON| G[FastAPI]
+    F[React Interface - Vercel] <-->|HTTPS / REST API| G[FastAPI - Render]
     G --> E
     G --> H[Metadata Explanation Service]
     D --> H
@@ -100,89 +112,68 @@ These explanations describe common movie characteristics. They do not represent 
 
 - Sparse TF-IDF matrices and on-demand cosine similarity.
 - Cached recommendation rankings and metadata explanations.
-- Debounced frontend movie search.
-- Concurrent TMDB requests (up to four workers).
-- Thread-safe metadata cache with a 24-hour TTL and up to 256 entries per process.
-- HTTP retries and bounded request timeouts.
-- Lazy-loaded recommendation posters.
+- Debounced search, lazy-loaded posters and deferred About page loading.
+- Up to eight concurrent TMDB requests per backend process, with session reuse and bounded request timeouts.
+- Thread-safe metadata cache: 24-hour TTL, up to 1,024 entries per process.
+- Temporary failure caching, negative caching, upstream rate-limit cooldown and duplicate in-flight request coalescing.
 
-Performance depends on the local environment, network and cache state. No controlled v2 performance benchmark is claimed.
+### Recorded measurements
+
+| Scenario | Observed result |
+|---|---:|
+| Local API, 40 recommendations, cached (4 samples) | 3.82 ms mean |
+| Local API, 40 recommendations, earlier uncached runs (3 samples) | 4.26 s mean |
+| Render API, 40 recommendations, warm repeated requests (4 samples) | 144.58 ms mean |
+| Render API, initial request in the same sequence | 36.43 s |
+| Render metadata availability in subsequent check | 40/40 |
+| Local single-worker resident memory, observed sample range | 246–259 MiB |
+| Local Lighthouse homepage audit | 100 / 100 / 100 / 100 |
+
+These are development observations, not controlled load tests or service-level guarantees. Cache state, upstream latency, hosting cold starts and network conditions differ between samples. The initial cloud request may include instance startup; its exact components were not isolated. Local Lighthouse results cover the homepage and are not production or whole-application accessibility certification.
 
 ## Project Structure
 
 ```text
 Noir/
+├── .github/workflows/ci.yml
 ├── backend/
-│   ├── services/
-│   │   ├── __init__.py
-│   │   ├── explainer.py
-│   │   └── tmdb.py
-│   ├── __init__.py
+│   ├── middleware/          # Rate limiting and security headers
+│   ├── services/            # TMDB metadata and explanations
+│   ├── config.py
+│   ├── error_handlers.py
 │   └── main.py
-├── data/
-│   ├── movie_metadata.json
-│   ├── processed_movies.csv
-│   ├── tmdb_5000_credits.csv
-│   └── tmdb_5000_movies.csv
-├── docs/
-│   └── screenshots/
+├── data/                    # Dataset and processed metadata
+├── docs/screenshots/
 ├── frontend/
-│   ├── public/
-│   │   ├── noir.svg
-│   │   └── tmdb-logo.svg
+│   ├── public/              # Branding, SEO assets and sitemap
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── About.jsx
-│   │   │   ├── Explanation.jsx
-│   │   │   ├── Footer.jsx
-│   │   │   ├── HeroBanner.jsx
-│   │   │   ├── MovieCard.jsx
-│   │   │   ├── Navbar.jsx
-│   │   │   ├── SearchBar.jsx
-│   │   │   └── Sidebar.jsx
 │   │   ├── hooks/
-│   │   │   └── useDebounce.js
 │   │   ├── services/
-│   │   │   └── api.js
 │   │   ├── styles/
-│   │   │   ├── about.css
-│   │   │   ├── animations.css
-│   │   │   └── global.css
+│   │   ├── utils/
 │   │   ├── App.css
 │   │   ├── App.jsx
 │   │   └── main.jsx
-│   ├── .gitignore
-│   ├── eslint.config.js
+│   ├── .env.example
 │   ├── index.html
 │   ├── package.json
 │   ├── package-lock.json
-│   ├── README.md
+│   ├── vercel.json
 │   └── vite.config.js
-├── models/
-│   ├── movies.pkl
-│   ├── tfidf.pkl
-│   └── vectors.pkl
-├── notebooks/
-│   ├── 01_data_exploration.ipynb
-│   ├── 02_data_preprocessing.ipynb
-│   ├── 03_recommendation_engine.ipynb
-│   └── 04_explainable_recommendations.ipynb
-├── src/
-│   ├── __init__.py
-│   └── recommender.py
+├── models/                  # movies.pkl, tfidf.pkl, vectors.pkl
+├── notebooks/               # ML development and experiments
+├── src/recommender.py
 ├── tests/
-│   ├── test_api.py
-│   ├── test_explainer.py
-│   ├── test_recommender.py
-│   └── test_tmdb.py
 ├── .env.example
 ├── .gitignore
+├── .python-version
 ├── requirements-dev.txt
 ├── requirements.txt
 └── README.md
 ```
 
-This describes the intended cleaned v2 layout. Local environments, credentials, dependency folders and generated builds are excluded from Git.
+Selected repository layout. Local environments, credentials, dependency folders and generated builds are excluded from Git.
 
 ## Local Installation (v2)
 
@@ -190,7 +181,7 @@ This describes the intended cleaned v2 layout. Local environments, credentials, 
 
 - Git
 - Python 3.14 (development and clean-environment tests used Python 3.14.2)
-- Node.js and npm compatible with the project's installed Vite version
+- Node.js 26.x and npm (matching the project runtime configuration)
 - A [TMDB API Read Access Token](https://www.themoviedb.org/settings/api) for live movie metadata
 
 ### 1. Clone the v2 branch
@@ -205,7 +196,7 @@ cd Noir-v2
 macOS / Linux:
 
 ```bash
-python3 -m venv .venv
+python3.14 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
@@ -233,6 +224,8 @@ Set the following variable in `.env` with your own API Read Access Token:
 
 ```dotenv
 TMDB_ACCESS_TOKEN=your_read_access_token
+APP_ENV=development
+CORS_ORIGINS=http://localhost:5173,http://localhost:4173
 ```
 
 Never commit `.env` or put the token in frontend code or Vite environment variables.
@@ -272,7 +265,7 @@ See [frontend documentation](frontend/README.md) for more details.
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/` | API information |
-| GET | `/api/health` | Service and model readiness |
+| GET | `/api/health` | Service and model readiness; deployed revision reporting |
 | GET | `/api/movies` | Movie catalogue |
 | GET | `/api/movies/search?q=Interstellar&limit=10` | Search movie titles |
 | GET | `/api/movies/{movie_id}` | TMDB movie details |
@@ -280,7 +273,7 @@ See [frontend documentation](frontend/README.md) for more details.
 | GET | `/api/explanations/{movie_id}/{recommended_id}` | Shared metadata features |
 | GET | `/api/discover/{movie_id}?top_n=5&include_explanations=true` | Combined discovery response |
 
-`top_n` supports values from 1 to 20; the frontend offers 5, 10, 15 and 20.
+`top_n` supports integers from 1 to 40; the frontend offers 5–40 recommendations. Search accepts a non-blank query of up to 200 characters and a limit of 1–50. Discovery also accepts `include_selected_details=false` to omit the separate selected movie metadata request.
 
 Example:
 
@@ -302,17 +295,7 @@ python -m pytest -v
 python -m pip check
 ```
 
-The current backend suite passed **36 tests** in a separate Python 3.14 environment without Streamlit during local development:
-
-| Area | Tests |
-|---|---:|
-| FastAPI endpoints | 17 |
-| Recommendation engine | 7 |
-| Explainability | 4 |
-| TMDB service | 8 |
-| **Total** | **36** |
-
-TMDB service tests mock external HTTP requests.
+The backend suite recorded **80 passing tests** during local development, covering API endpoints, the recommendation engine, explainability, TMDB resilience, input validation, rate limiting and security headers. TMDB service tests mock external HTTP requests.
 
 Frontend checks:
 
@@ -323,7 +306,41 @@ npm run lint
 npm run build
 ```
 
-The backend test result is a recorded local result, not a claim of passing CI or completed frontend acceptance testing.
+CI has also recorded successful backend and frontend validation runs. The production smoke test was reported as 11/11 passed, and the manual VoiceOver checklist as 12/12 passed. These are recorded checks rather than guarantees of complete browser or accessibility coverage.
+
+## Deployment and CI/CD
+
+| Component | Hosting | URL |
+|---|---|---|
+| React frontend | Vercel | [Live application](https://noir-psi-five.vercel.app/) |
+| FastAPI backend | Render | [Health endpoint](https://noir-api-i7sp.onrender.com/api/health) |
+| API reference | FastAPI | [Swagger UI](https://noir-api-i7sp.onrender.com/docs) |
+
+```mermaid
+flowchart TD
+    A[Feature branch] --> B[Pull request into development/v2]
+    B --> C[Backend and frontend CI]
+    C --> D[Merge into development/v2]
+    D --> E[Validate merged revision]
+    E --> F[Trigger Render deployment]
+    F --> G[Verify backend health and commit SHA]
+    G --> H[Deploy frontend to Vercel]
+```
+
+The workflow runs pytest, dependency consistency checks, pip-audit, ESLint, production builds and npm vulnerability auditing. The npm audit blocks high and critical findings. Deployment jobs are restricted to pushes to `development/v2` after validation succeeds. Render uses a commit-specific deploy hook; Vercel builds and deploys production artifacts. Revision-aware health polling has been added to the pipeline; final execution evidence is pending review.
+
+Keep Render automatic deployments disabled and Vercel Git integration disconnected when using this workflow. Deployment credentials belong in GitHub Actions secrets, not the repository. Use feature branches and pull requests; ruleset enforcement is subject to GitHub plan availability and must be verified separately.
+
+## Security and Resilience
+
+- Validated API inputs, generic unexpected-error responses and per-process rate limits.
+- Restricted backend CORS and seven verified production frontend security headers, including CSP and HSTS.
+- TMDB access token stays on the backend; only the public API base URL is configured in the frontend.
+- Bounded concurrent metadata fetches, retries, cooldowns and failure caches.
+- Frontend error handling, offline status and graceful rendering when metadata is unavailable.
+- Dependency audits run in CI; they do not replace comprehensive security testing.
+
+Render proxy handling currently trusts loopback only. Public-client identification is not yet reliable across the upstream proxy chain, so visitors may share a rate-limit bucket. Do not broaden proxy trust without validating the trust boundary.
 
 ## Dataset and Model Development
 
@@ -335,7 +352,7 @@ Only load trusted pickle artifacts; unpickling untrusted data can execute arbitr
 
 ## Screenshots
 
-Updated v2 screenshots will be added after the responsive layout and final UI checks. The original v1 screenshots are available in the [v1.0.0 documentation](https://github.com/CodeFoodiee/Noir/tree/v1.0.0).
+The promotional banner above represents v2 branding. Current homepage, discovery and mobile screenshots will be added here after their repository paths are confirmed. The original v1 screenshots are available in the [v1.0.0 documentation](https://github.com/CodeFoodiee/Noir/tree/v1.0.0).
 
 ## Running the Original Noir v1.0
 
@@ -370,16 +387,25 @@ The commands above use macOS/Linux syntax. Refer to the original README for vers
 - The dataset does not contain all recent films.
 - Live metadata availability depends on TMDB.
 - No user accounts or watchlists.
-- Responsive layout, production configuration and deployment validation remain in development.
+- Render free instances may sleep when idle, causing a slow first request.
+- In-memory caches and rate limits reset on process restart and are not shared across workers.
+- Public-client rate limiting remains limited by proxy identification.
+- No automatic cross-provider rollback or atomic deployment.
+- Production Lighthouse scores, structured-data validation, deployment revision verification and branch ruleset enforcement remain to be reviewed before release.
+- Concurrent-user capacity has not been established by load testing.
 
 ## Roadmap
 
-- Mobile responsiveness and accessibility.
-- Frontend performance optimization and final testing.
-- Production configuration and deployment.
-- Official v2 release.
-- Future personalization: accounts, watchlists, ratings and viewing history.
-- Collaborative filtering, hybrid recommendations and natural language discovery.
+| Version | Direction |
+|---|---|
+| v1 | Original Streamlit-based ML application (released) |
+| v2 | Cinematic React + FastAPI application, cloud hosting and CI/CD (deployed; release preparation) |
+| v3 | Accounts, watchlists, taste preferences and persistent storage |
+| v4 | Hybrid recommendations, collaborative filtering and semantic embeddings |
+| v5 | Conversational AI-assisted movie discovery |
+| v6 | Wider ecosystem, mobile experiences and scaling |
+
+Future versions are plans, not implemented features or promised release dates.
 
 ## Attribution
 
