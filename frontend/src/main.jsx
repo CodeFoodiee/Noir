@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
 import { MotionConfig } from "motion/react";
 
 import "./styles/global.css";
@@ -9,9 +10,11 @@ import ErrorBoundary from "./components/ErrorBoundary";
 createRoot(document.getElementById("root")).render(
     <StrictMode>
         <ErrorBoundary>
-            <MotionConfig reducedMotion="user">
-                <App />
-            </MotionConfig>
+            <BrowserRouter>
+                <MotionConfig reducedMotion="user">
+                    <App />
+                </MotionConfig>
+            </BrowserRouter>
         </ErrorBoundary>
     </StrictMode>
 );

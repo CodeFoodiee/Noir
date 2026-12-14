@@ -18,6 +18,8 @@ Noir v2 replaces the original Streamlit application with a decoupled React front
 - GitHub Actions backend and frontend validation, dependency vulnerability scans and automated Render and Vercel deployment jobs.
 - Revision-aware backend health endpoint and readiness gate requiring the expected Git commit and a nonempty loaded catalogue before frontend deployment.
 - Developer documentation for architecture, machine learning, API usage, installation, deployment, CI/CD, security, limitations and contributions (prepared on the documentation branch; integration pending).
+- Client-side routing with shareable movie discovery URLs.
+- Browser history navigation and direct URL restoration.
 
 ### Changed
 
@@ -36,6 +38,7 @@ Noir v2 replaces the original Streamlit application with a decoupled React front
 - Improved handling of unavailable movie metadata and upstream service failures.
 - Pinned the backend CI runner to Ubuntu 24.04 for compatibility with the selected Python interpreter.
 - Restored the normal CI workflow after an intentional validation-failure test.
+- Browser Back navigation leaving the application instead of restoring previous movie discoveries.
 
 ### Removed
 
