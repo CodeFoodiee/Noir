@@ -2,9 +2,13 @@
 
 All notable changes to Noir are documented in this file. The format is inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version identifiers follow the project's semantic versioning convention.
 
-## [Unreleased] — planned v2.0.0
+## [Unreleased]
 
-Noir v2 replaces the original Streamlit application with a decoupled React frontend and FastAPI backend. The application has been deployed to Render and Vercel; the formal v2 release tag has not yet been created.
+No changes recorded beyond v2.0.0.
+
+## [2.0.0] — 2026-12-14 (planned publication date)
+
+Noir v2 replaces the original Streamlit application with a decoupled React frontend and FastAPI backend. The application is deployed to Render and Vercel. This entry describes the v2.0.0 release candidate; the formal release is published only after the final documentation merge and deployment checks.
 
 ### Added
 
@@ -71,13 +75,13 @@ Noir v2 replaces the original Streamlit application with a decoupled React front
 
 ### Release verification and known limitations
 
-- The revision-aware deployment gate has successfully verified an earlier production revision; verification of the latest UI changes is pending.
+- The revision-aware deployment gate has successfully verified an earlier production revision; all four validation/deployment jobs for the latest UI merge were subsequently reported successful by the maintainer.
 - An intentional CI validation failure and restoration are recorded in Git; confirm that deployment jobs were skipped in the failure run.
 - The v2 branch ruleset has been configured, but effective enforcement has not been independently confirmed.
-- Production homepage Lighthouse audits on 2026-12-14 recorded 100 in all four categories on desktop and mobile, before the latest UI changes. Repeat the audits after deployment.
+- Production homepage Lighthouse audits on 2026-12-14 recorded 100 in all four categories on desktop and mobile, before the latest UI changes. A repeat audit was reported complete after deployment; the new numerical scores are not available in this record.
 - Schema.org WebApplication validation recorded zero errors and zero warnings on 2026-12-14; search engine indexing is not established.
 - Local backend regression testing recorded 80 passing tests; the browser navigation checklist was reported as 12/12 passed.
-- The latest mobile and desktop animation behaviour was accepted in manual testing; final lint, build, CI and production regression checks remain pending.
+- The latest UI merge and its validation were reported successful; all 10 final production regression checks were confirmed passed by the maintainer. The subsequent release-documentation merge still requires validation.
 - Render cold starts, process-local caches, shared proxy rate-limiting identity, limited monitoring and non-atomic deployments remain known limitations. Automatic rollback is not implemented.
 - Recommendations are content-based; no formal relevance benchmark or independent security audit is claimed.
 
@@ -106,5 +110,6 @@ Original stable Streamlit release, preserved under the `v1.0.0` tag. The initial
 - Content-based movie discovery using the TMDB movie dataset, TF-IDF and cosine similarity.
 - Movie metadata and artwork integration and metadata-based recommendation explanations, as described in the existing project documentation.
 
-[Unreleased]: https://github.com/CodeFoodiee/Noir/compare/v1.0.0...development/v2
+[Unreleased]: https://github.com/CodeFoodiee/Noir/compare/v2.0.0...development/v2
+[2.0.0]: https://github.com/CodeFoodiee/Noir/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/CodeFoodiee/Noir/tree/v1.0.0

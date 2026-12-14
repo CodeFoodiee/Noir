@@ -1,6 +1,6 @@
 # Known Limitations
 
-Noir v2 is a cloud-deployed pre-release movie discovery application. This document records intentional scope boundaries, operational constraints and unresolved verification tasks. It does not imply that every limitation is a confirmed defect or that a future improvement has been implemented.
+Noir v2 is a cloud-deployed movie discovery application in its v2.0.0 edition. This document records intentional scope boundaries, operational constraints and unresolved verification tasks. It does not imply that every limitation is a confirmed defect or that a future improvement has been implemented.
 
 ## 1. Machine learning and catalogue
 
@@ -28,7 +28,7 @@ TMDB is a runtime dependency for posters, backdrops, overview, rating, release d
 
 The combined discovery endpoint can return HTTP 200 with `details: null` for individual movies. The standalone details endpoint returns 503 for known catalogue movies whose upstream information cannot be retrieved; unknown local catalogue IDs return 404. A successful health check indicates loaded models and service readiness, not successful TMDB requests.
 
-The frontend provides a manual recovery action for missing metadata. It retries missing recommendations sequentially and stops on rate-limit, offline or network errors; recovery does not guarantee all records become available. It merges recovered details only if the original discovery response remains current. Recovery is aborted when a different movie is selected and on unmount; returning home does not explicitly abort an in-progress recovery in the supplied App implementation, though stale discovery results are guarded against. This can waste requests and is a candidate for cleanup.
+The frontend provides a manual recovery action for missing metadata. It retries missing recommendations sequentially and stops on rate-limit, offline or network errors; recovery does not guarantee all records become available. It merges recovered details only if the original discovery response remains current. The inspected URL-routing implementation cancels recovery on selected-movie changes (including returning home) and unmount; stale discovery results are also guarded against. Browser cancellation does not guarantee cancellation of synchronous backend work.
 
 TMDB 404/410 records are negatively cached for one hour; connection failures are cached for 30 seconds. A retry may therefore remain unsuccessful until the relevant cache expires. HTTP timeouts and retries are per operation, not an absolute end-to-end latency guarantee. The frontend Axios timeout is 60 seconds. Aborting a browser request does not necessarily cancel backend work already underway.
 
@@ -85,21 +85,22 @@ See the [Security policy](../SECURITY.md) for controls and private reporting ins
 
 Backend and frontend deployment are sequential but non-atomic. If Render succeeds and Vercel fails, the new backend may serve the old frontend. Maintain backward-compatible API changes when possible. Automatic rollback is absent; recovery requires identifying known-good revisions and deliberately redeploying both compatible components. A workflow cancellation does not guarantee cancellation of a provider deployment already triggered.
 
-The current workflow has no path filters, so documentation-only merges into `development/v2` also trigger production deployment. GitHub Actions major-version references and unpinned audit/development dependencies can introduce future build variability. The exact-revision health gate is implemented, but its latest successful execution still requires evidence.
+The current workflow has no path filters, so documentation-only merges into `development/v2` also trigger production deployment. GitHub Actions major-version references and unpinned audit/development dependencies can introduce future build variability. The exact-revision health gate has verified earlier deployments; the latest UI merge workflow was reported successful. The release-documentation merge needs its own revision check.
 
 Production resource monitoring is limited on the recorded hosting plan. Provider logs and the public health endpoint are available operational signals, not continuous uptime monitoring, alerting or a service-level agreement.
 
 ## 8. Release verification checklist
 
-The following checks remain open unless fresh evidence is recorded in the release review:
+The following checklist distinguishes earlier recorded evidence and maintainer confirmations from checks still required for the final tagged revision:
 
 - [ ] Confirm latest backend and frontend validation jobs pass after the documentation changes.
 - [ ] Confirm the Render health response contains the expected deployed commit and a positive movie count; verify the readiness gate succeeds before the Vercel job.
 - [ ] Confirm intentional validation failure prevented both deployment jobs and did not create provider deployments.
 - [ ] Confirm the configured branch ruleset is actually enforced under the private repository's GitHub plan. Continue pull-request discipline even if unavailable.
 - [ ] Confirm Render automatic deployments and Vercel Git integration do not bypass the CI pipeline.
-- [ ] Repeat production smoke tests, including missing metadata and responsive behaviour, on the final candidate.
-- [ ] Record deployed desktop/mobile Lighthouse results, structured-data validation and final screenshot paths.
+- [x] Latest UI production regression: 10/10 checks confirmed by maintainer. Repeat a brief smoke test after the release-documentation deployment.
+- [x] Earlier desktop/mobile homepage Lighthouse scores: 100 in all four categories; Schema.org validation: zero errors and warnings.
+- [ ] Record exact scores from the reported completed repeat Lighthouse audit and verify the corresponding screenshot paths.
 - [ ] Verify documentation links, environment examples and absence of secrets in the release diff.
 
 Earlier manual accessibility and production smoke checks and local performance measurements are useful evidence, but do not replace validation of the final release revision. Production load testing and precise resource monitoring may remain explicitly deferred rather than blocking the release if the maintainer accepts the risk.

@@ -129,7 +129,21 @@ Expected health structure (illustrative revision):
 
 Check that the SHA is the intended deployed revision. A local service uses `local` when the Render variable is absent. Readiness confirms model loading, not live TMDB availability.
 
-Smoke test search, selected movie artwork, recommendations, explanations, 40-film discovery, missing metadata recovery, navigation, mobile layout and browser console errors. Verify the frontend production alias points to the intended deployment. Record desktop/mobile Lighthouse and structured-data validation separately.
+Smoke test instant discovery from suggestions, selected movie artwork, recommendations, explanations, 40-film discovery, missing metadata recovery, browser history and deep links, desktop search docking, mobile docking below the fixed header, unified mobile transitions, preferences expansion and browser console errors. Verify the frontend production alias points to the intended deployment. Record desktop/mobile Lighthouse and structured-data validation separately.
+
+### v2.0.0 release-candidate evidence
+
+| Check | Recorded result |
+|---|---|
+| Backend local regression | 80 passed |
+| URL navigation regression | 12/12 reported passed |
+| Latest UI merge workflow | All four validation and deployment jobs reported passed |
+| Latest production UI regression | 10/10 confirmed by maintainer |
+| Earlier production homepage Lighthouse (2026-12-14) | 100 in all four categories, desktop and mobile |
+| Repeat Lighthouse after UI deployment | Reported complete; numerical results not supplied |
+| Schema.org WebApplication (2026-12-14) | 0 errors, 0 warnings |
+
+Earlier Lighthouse measurements are laboratory scores, not final-build scores or real-user performance guarantees. The documentation-only release merge triggers another deployment: verify its SHA and all four jobs before creating the tag.
 
 ## 5. Logs and operational limits
 
@@ -170,4 +184,4 @@ Deployments are sequential, not atomic. A backend can become live while the fron
 
 Root and frontend ignore rules exclude actual environment files, local environments and generated dependencies/builds. Frontend also ignores `.vercel/`. Example environment templates are intentionally retained. Ignore rules do not remove already tracked files: inspect `git status` and staged changes, and rotate any exposed secret.
 
-Before release, confirm the actual dashboard configuration, revision-aware workflow success, intentional failure skipping deployment, ruleset enforcement, production Lighthouse and structured-data checks. No new live deployment was performed while writing this guide.
+Before tagging, confirm the final release-documentation merge workflow and exact health SHA, the frontend alias, documentation links and absence of secrets. Preserve the earlier audit evidence and record the repeat Lighthouse numerical results when available. The intentional-failure deployment job details and direct-push rejection remain unverified. No new live deployment was performed while writing this guide.

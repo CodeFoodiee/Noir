@@ -4,10 +4,11 @@
 
 | Version | Maintenance status |
 | --- | --- |
-| v2 (`development/v2`) | Active development; deployed pre-release |
+| v2.0.0 | Current v2 edition; maintained by the project maintainer |
+| `development/v2` | Active development and deployment branch |
 | v1.0.0 | Preserved legacy Streamlit release; no ongoing security maintenance promised |
 
-This policy describes the v2 implementation. Update the version table when the official release is published.
+This policy describes the v2 implementation. Versioned v2.0.0 availability begins when its Git tag is published. No fixed support period is promised.
 
 ## Reporting a vulnerability
 
@@ -98,9 +99,9 @@ The recommendation engine deserializes trusted repository artifacts (`movies.pkl
 - Workflow permissions are limited to `contents: read` for the GitHub token.
 - Backend and frontend validation must succeed before a push to `development/v2` triggers Render deployment.
 - The readiness gate checks the exact expected Git commit, healthy status and a positive loaded movie count before permitting Vercel deployment.
-- Pull requests run validation without deployment jobs. A branch ruleset has been configured; enforcement on the private repository still needs confirmation. Use reviewed pull requests regardless of enforcement availability.
+- Pull requests run validation without deployment jobs. An active branch ruleset was observed with both validation checks required on pull requests; actual rejection of a direct push has not been tested. Use reviewed pull requests regardless of enforcement availability.
 - Deployments are not atomic across providers. Automatic rollback is not implemented. Cancelled workflow runs may leave a provider-side deployment in progress.
 
 ## Verification and scope
 
-The controls above are implementation descriptions, not a certification, independent penetration test or guarantee of security. Previously recorded tests and deployment checks provide regression evidence only; verify the latest CI run, provider settings and production responses before release. For operational constraints see [Known limitations](docs/LIMITATIONS.md), [Deployment](docs/DEPLOYMENT.md) and [CI/CD](docs/CI_CD.md).
+The controls above are implementation descriptions, not a certification, independent penetration test or guarantee of security. Previously recorded tests and deployment checks provide regression evidence only. The maintainer reported the latest UI merge and deployment successful; verify the release-documentation revision and production responses before tagging. For operational constraints see [Known limitations](docs/LIMITATIONS.md), [Deployment](docs/DEPLOYMENT.md) and [CI/CD](docs/CI_CD.md).
