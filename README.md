@@ -350,9 +350,44 @@ The notebooks document exploration, preprocessing, recommendation engine develop
 
 Only load trusted pickle artifacts; unpickling untrusted data can execute arbitrary code.
 
+
 ## Screenshots
 
-The promotional banner above represents v2 branding. Current homepage, discovery and mobile screenshots will be added here after their repository paths are confirmed. The original v1 screenshots are available in the [v1.0.0 documentation](https://github.com/CodeFoodiee/Noir/tree/v1.0.0).
+### Landing Page
+
+![Noir Landing Page](docs/screenshots/v2-homepage.webp)
+
+### Movie Discovery
+
+![Noir Movie Discovery](docs/screenshots/v2-discovery.webp)
+
+### Explainable Recommendations
+
+![Noir Explainable Recommendations](docs/screenshots/v2-explanations.webp)
+
+<details>
+<summary>Movie Search and Suggestions</summary>
+
+![Noir Search](docs/screenshots/v2-search.webp)
+
+</details>
+
+<details>
+<summary>About Page</summary>
+
+![Noir About Page](docs/screenshots/v2-about.webp)
+
+</details>
+
+<details>
+<summary>Mobile Experience</summary>
+
+<div align="center">
+  <img src="docs/screenshots/v2-mobile.webp" alt="Noir Mobile Experience" width="380">
+</div>
+
+</details>
+
 
 ## Running the Original Noir v1.0
 
