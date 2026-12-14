@@ -211,8 +211,10 @@ useEffect(() => {
         setLoading(false);
         setError("");
         setActiveIndex(-1);
-    }
 
+        inputRef.current?.blur();
+        onDiscover(movie);
+    }
 
     function handleQueryChange(event) {
         setSelectedMovie(null);
@@ -261,8 +263,6 @@ useEffect(() => {
             const movie = suggestions[activeIndex];
 
             selectMovie(movie);
-            inputRef.current?.blur();
-            onDiscover(movie);
 
             return;
         }
@@ -276,22 +276,23 @@ useEffect(() => {
     function handleSubmit(event) {
         event.preventDefault();
 
-        if (
-            !selectedMovie ||
-            selectedMovie.title !== query
-        ) {
-            if (query.trim()) {
-                setIsOpen(true);
-            }
+        if (!query.trim()) return;
 
+        if (selectedMovie?.title === query) {
+            selectMovie(selectedMovie);
             return;
         }
 
-        setIsOpen(false);
-        document.activeElement?.blur();
-        onDiscover(selectedMovie);
-    }
+        if (loading || query !== debouncedQuery || error) {
+            return;
+        }
 
+        if (suggestions.length > 0) {
+            selectMovie(suggestions[0]);
+        } else {
+            setIsOpen(true);
+        }
+    }
 
     const showDropdown = isOpen && Boolean(query.trim());
 
@@ -446,13 +447,6 @@ useEffect(() => {
                 </AnimatePresence>
 
             </div>
-
-            <button
-                type="submit"
-                className="discover-button"
-            >
-                Discover
-            </button>
 
         </form>
     );

@@ -49,6 +49,7 @@ flowchart TD
     A[App] --> N[Navbar]
     N --> S[Persistent SearchBar]
     A --> H[Landing page]
+    A --> M[Mobile search dock placeholder]
     A --> D[Discovery view]
     D --> P[Sidebar preferences]
     D --> B[HeroBanner]
@@ -61,9 +62,20 @@ flowchart TD
     A --> W[NetworkStatus]
 ```
 
-`App` owns the selected movie, query, recommendation count, score/explanation visibility, results, loading and error state. Page navigation is React state (`discover` or `about`), not a separate server route. Navigation resets scroll position. About is loaded lazily through `Suspense`.
+`App` owns the selected movie, query, recommendation count, score/explanation visibility, results, loading and error state. React Router manages `/`, `/discover/:movieId` and `/about`, enabling shareable discovery URLs, browser history and direct URL restoration. The selected movie is reconciled with the URL; invalid routes redirect to the homepage. Vercel rewrites the About and discovery paths to the SPA entry point. Navigation resets scroll position. About is loaded lazily through `Suspense`.
 
-The search form stays mounted in one fixed layer. Home and dock placeholders define its geometry. `getBoundingClientRect`, the Web Animations API, `ResizeObserver` and resize/scroll listeners coordinate the transition. Mode changes animate for 1,500 ms using a cubic-bezier easing; reduced-motion preferences suppress this movement. The inactive landing content is made inert. Motion controls discovery content transitions.
+The search form stays mounted in one fixed layer. Three placeholders define its geometry: the landing slot, the desktop navbar slot and the mobile slot below the navbar. A media query at 768 px selects the docking destination. `getBoundingClientRect`, the Web Animations API, `ResizeObserver` and resize/scroll listeners coordinate the transition. Mode changes animate for 1,500 ms using a cubic-bezier easing; reduced-motion preferences suppress this movement. The inactive landing content is made inert.
+
+Search suggestions invoke discovery directly on click, tap or keyboard selection. Enter without a highlighted option can select the first available result when search results are ready. Selection closes the dropdown and blurs the input. The separate Discover submit button is removed; the navbar Discover link remains. The selected movie ID drives the discovery route and subsequent API requests.
+
+### Responsive animation ownership
+
+- Desktop: the search docks inside the navbar, the discovery parent uses an opacity-only transition, and the sidebar retains its independent horizontal slide.
+- Mobile (up to 768 px): the navbar stays fixed, with the search docking below it. Preferences and discovery content share the parent vertical and opacity transition, entering from below and exiting downwards. Independent sidebar and content entrance/exit movement is suppressed on mobile.
+- The mobile preferences dropdown retains its one-second grid-row expansion and chevron rotation, with reduced-motion overrides.
+- Mobile exit positioning uses horizontal insets rather than transform-based horizontal centering to avoid competing with Motion’s vertical transform. Desktop centering is preserved.
+
+The latest animation behaviour has been manually accepted by the developer; final build and deployed regression verification remain pending.
 
 ### Request and state management
 
@@ -79,7 +91,7 @@ The search form stays mounted in one fixed layer. Home and dock placeholders def
 
 API errors are normalized for presentation. A discovery rate-limit response sets a retry deadline; retries are disabled until the deadline passes. Network status is shown separately. Missing metadata is counted from recommendation entries whose `details` is absent.
 
-The ServiceNotice retry action retrieves missing details sequentially, stops on cancellation, rate limiting, offline or network errors, and merges successful results only if the discovery object is still the original one. A ref prevents overlapping recovery operations. Selecting a different movie aborts recovery; unmount also aborts it. Returning home clears displayed results but does not explicitly abort the recovery controller in the inspected `goHome` implementation; the identity check prevents stale results from replacing cleared discovery state.
+The ServiceNotice retry action retrieves missing details sequentially, stops on cancellation, rate limiting, offline or network errors, and merges successful results only if the discovery object is still the original one. A ref prevents overlapping recovery operations. The selected-movie layout-effect cleanup aborts metadata recovery when selection changes, including returning home, or when the application unmounts. The identity check additionally prevents stale results from replacing cleared discovery state.
 
 ## 4. Backend architecture
 
@@ -90,7 +102,7 @@ Middleware is registered in the order rate limiter, CORS, security headers; the 
 | Endpoint | Responsibility |
 |---|---|
 | `GET /` | Service identity |
-| `GET /api/health` | Model readiness; revision field added in subsequent CI hardening, pending source verification |
+| `GET /api/health` | Model readiness and deployed Git revision reporting |
 | `GET /api/movies` | Sorted catalogue |
 | `GET /api/movies/search` | Literal, case-insensitive title matching |
 | `GET /api/movies/{movie_id}` | Live movie details |
@@ -182,7 +194,7 @@ sequenceDiagram
     participant R as Recommender
     participant T as TMDB service
     participant X as Explanation service
-    U->>F: Select movie and Discover
+    U->>F: Select movie suggestion (instant discovery)
     par Hero metadata
         F->>A: GET /api/movies/id
         A->>T: Fetch selected movie
@@ -250,7 +262,7 @@ flowchart TD
     I -->|Success| J[Vercel pull, build and deploy]
 ```
 
-The revision-aware health gate shown above is the subsequently reported implementation: the health endpoint exposes `RENDER_GIT_COMMIT` and CI polls for the expected SHA, healthy status and a positive movie count. The last uploaded `main.py` and workflow predate that change, so the final implementation and successful execution should be verified before release. The earlier workflow only verified acceptance of the deploy hook.
+The revision-aware health gate uses the health endpoint’s `commit` field (from `RENDER_GIT_COMMIT`) and polls for the expected SHA, healthy status and a positive movie count. An earlier merged revision passed this production readiness check. The latest UI changes still require validation and deployment through the same gate.
 
 GitHub repository secrets provide the Render deployment hook and Vercel token, organization ID and project ID. Keep provider-native auto-deployment disabled/disconnected to prevent bypassing CI. The configured v2 ruleset requires pull requests and backend/frontend checks; actual enforcement depends on repository plan and remains to be verified. Do not require post-merge deployment jobs on pull requests. The original `main` and `v1.0.0` are outside this workflow's branch scope.
 
@@ -267,7 +279,7 @@ GitHub repository secrets provide the Render deployment hook and Vercel token, o
 
 ## 12. Source and verification notes
 
-This architecture reflects the supplied implementations of `frontend/src/App.jsx`, `backend/services/tmdb.py`, `backend/middleware/rate_limit.py`, `backend/services/explainer.py`, `src/recommender.py`, the earlier `backend/main.py` and `.github/workflows/ci.yml`, plus recorded deployment observations and the project's README. Offline model training, current component internals not included in these files, final CI health-gate changes, live ruleset enforcement and full production load testing have not been independently revalidated here. This document changes no application code.
+This architecture reflects the supplied implementations of `frontend/src/App.jsx`, `backend/services/tmdb.py`, `backend/middleware/rate_limit.py`, `backend/services/explainer.py`, `src/recommender.py`, `backend/main.py` and `.github/workflows/ci.yml`, plus recorded deployment observations, the project’s README and the subsequent search and animation edits accepted by the developer. The final locally edited UI source has not been independently re-inspected or executed for this documentation update. Offline model training, live ruleset enforcement and full production load testing have not been independently revalidated here. This document changes no application code.
 
 ---
 

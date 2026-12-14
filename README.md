@@ -36,8 +36,10 @@ Version 2 separates the machine learning and API layer from the presentation lay
 
 - Content-based recommendations across 4,803 movies.
 - TF-IDF vectorization and cosine similarity ranking.
-- Live movie search with debounced suggestions.
-- Cinematic hero banners and a 1.5-second search transition.
+- Live movie search with debounced suggestions and instant discovery when a movie is selected by click, tap or keyboard.
+- A full-width search field without a separate Discover submit button.
+- Cinematic hero banners and a 1.5-second search transition: desktop docking inside the navbar and mobile docking below the fixed header.
+- Unified mobile discovery entrance and downward exit animations, with independently animated preferences expansion and collapse.
 - Adjustable recommendation count (5–40).
 - Optional similarity scores and metadata-based explanations.
 - TMDB posters, backdrops, ratings, genres and movie descriptions.
@@ -132,8 +134,10 @@ These explanations describe common movie characteristics. They do not represent 
 | Render metadata availability in subsequent check | 40/40 |
 | Local single-worker resident memory, observed sample range | 246–259 MiB |
 | Local Lighthouse homepage audit | 100 / 100 / 100 / 100 |
+| Production homepage Lighthouse, desktop and mobile (2026-12-14, before the latest UI changes) | 100 / 100 / 100 / 100 each |
+| Production Schema.org WebApplication validation (2026-12-14) | 0 errors, 0 warnings |
 
-These are development observations, not controlled load tests or service-level guarantees. Cache state, upstream latency, hosting cold starts and network conditions differ between samples. The initial cloud request may include instance startup; its exact components were not isolated. Local Lighthouse results cover the homepage and are not production or whole-application accessibility certification.
+These are development observations, not controlled load tests or service-level guarantees. Cache state, upstream latency, hosting cold starts and network conditions differ between samples. The initial cloud request may include instance startup; its exact components were not isolated. Lighthouse scores are ordered as Performance, Accessibility, Best Practices and SEO. The production results are laboratory measurements from Google PageSpeed Insights before the latest search and animation changes; a new audit is required after deployment. No real-user field data was available in that report. Homepage audits do not certify whole-application accessibility or backend responsiveness. Schema validation does not establish search engine indexing.
 
 ## Project Structure
 
@@ -310,7 +314,7 @@ npm run lint
 npm run build
 ```
 
-CI has also recorded successful backend and frontend validation runs. The production smoke test was reported as 11/11 passed, and the manual VoiceOver checklist as 12/12 passed. These are recorded checks rather than guarantees of complete browser or accessibility coverage.
+CI has also recorded successful backend and frontend validation runs. The production smoke test was reported as 11/11 passed, and the manual VoiceOver checklist as 12/12 passed. The URL-navigation regression checklist was also reported as 12/12 passed. The latest desktop and mobile animation behaviour has been accepted during manual testing; final lint, build and post-deployment regression checks remain pending. These are recorded checks rather than guarantees of complete browser or accessibility coverage.
 
 ## Deployment and CI/CD
 
@@ -331,7 +335,7 @@ flowchart TD
     G --> H[Deploy frontend to Vercel]
 ```
 
-The workflow runs pytest, dependency consistency checks, pip-audit, ESLint, production builds and npm vulnerability auditing. The npm audit blocks high and critical findings. Deployment jobs are restricted to pushes to `development/v2` after validation succeeds. Render uses a commit-specific deploy hook; Vercel builds and deploys production artifacts. Revision-aware health polling has been added to the pipeline; final execution evidence is pending review.
+The workflow runs pytest, dependency consistency checks, pip-audit, ESLint, production builds and npm vulnerability auditing. The npm audit blocks high and critical findings. Deployment jobs are restricted to pushes to `development/v2` after validation succeeds. Render uses a commit-specific deploy hook; Vercel builds and deploys production artifacts. Revision-aware health polling has successfully verified an earlier deployed revision. The latest UI changes still require their own merged-revision deployment verification.
 
 Keep Render automatic deployments disabled and Vercel Git integration disconnected when using this workflow. Deployment credentials belong in GitHub Actions secrets, not the repository. Use feature branches and pull requests; ruleset enforcement is subject to GitHub plan availability and must be verified separately.
 
@@ -430,7 +434,7 @@ The commands above use macOS/Linux syntax. Refer to the original README for vers
 - In-memory caches and rate limits reset on process restart and are not shared across workers.
 - Public-client rate limiting remains limited by proxy identification.
 - No automatic cross-provider rollback or atomic deployment.
-- Production Lighthouse scores, structured-data validation, deployment revision verification and branch ruleset enforcement remain to be reviewed before release.
+- Production Lighthouse re-auditing and revision verification for the latest UI changes remain pending. Earlier homepage audits and structured-data validation passed; effective branch ruleset enforcement and actual search engine indexing are not independently established.
 - Concurrent-user capacity has not been established by load testing.
 
 ## Roadmap

@@ -17,9 +17,11 @@ Noir v2 replaces the original Streamlit application with a decoupled React front
 - Search metadata, social sharing banner, robots.txt, sitemap and structured data.
 - GitHub Actions backend and frontend validation, dependency vulnerability scans and automated Render and Vercel deployment jobs.
 - Revision-aware backend health endpoint and readiness gate requiring the expected Git commit and a nonempty loaded catalogue before frontend deployment.
-- Developer documentation for architecture, machine learning, API usage, installation, deployment, CI/CD, security, limitations and contributions (prepared on the documentation branch; integration pending).
+- Developer documentation for architecture, machine learning, API usage, installation, deployment, CI/CD, security, limitations and contributions.
 - Client-side routing with shareable movie discovery URLs.
 - Browser history navigation and direct URL restoration.
+- Instant movie discovery from clicked, tapped or keyboard-selected search suggestions.
+- Separate mobile search docking destination below the fixed navigation header.
 
 ### Changed
 
@@ -30,6 +32,8 @@ Noir v2 replaces the original Streamlit application with a decoupled React front
 - Configured Python 3.14.2, Node.js 26.x and production environment validation.
 - Configured production application logging and frontend/backend hosting settings.
 - Disabled Vite DevTools in the v2 build configuration.
+- Expanded the search input to the available width after removing the separate submit button.
+- Unified mobile discovery screen transitions while preserving desktop animations and the animated mobile preferences dropdown.
 
 ### Fixed
 
@@ -39,9 +43,13 @@ Noir v2 replaces the original Streamlit application with a decoupled React front
 - Pinned the backend CI runner to Ubuntu 24.04 for compatibility with the selected Python interpreter.
 - Restored the normal CI workflow after an intentional validation-failure test.
 - Browser Back navigation leaving the application instead of restoring previous movie discoveries.
+- Movie suggestion selection requiring an additional Discover button press.
+- Mobile header movement during search docking and conflicting independent sidebar transitions.
+- Horizontal layout jumps during discovery exit by separating mobile vertical motion from desktop opacity-only parent transitions.
 
 ### Removed
 
+- Removed the redundant Discover submit button from the movie search form; the Discover navigation link remains.
 - Removed the legacy Streamlit runtime architecture from the v2 branch.
 - Preserved the original implementation separately under `main` and the `v1.0.0` tag; no removal of the v1 release is intended.
 
@@ -63,10 +71,13 @@ Noir v2 replaces the original Streamlit application with a decoupled React front
 
 ### Release verification and known limitations
 
-- The revision-aware deployment gate is implemented; its latest successful production execution still requires confirmation.
+- The revision-aware deployment gate has successfully verified an earlier production revision; verification of the latest UI changes is pending.
 - An intentional CI validation failure and restoration are recorded in Git; confirm that deployment jobs were skipped in the failure run.
 - The v2 branch ruleset has been configured, but effective enforcement has not been independently confirmed.
-- Production Lighthouse and structured-data validation remain outstanding.
+- Production homepage Lighthouse audits on 2026-12-14 recorded 100 in all four categories on desktop and mobile, before the latest UI changes. Repeat the audits after deployment.
+- Schema.org WebApplication validation recorded zero errors and zero warnings on 2026-12-14; search engine indexing is not established.
+- Local backend regression testing recorded 80 passing tests; the browser navigation checklist was reported as 12/12 passed.
+- The latest mobile and desktop animation behaviour was accepted in manual testing; final lint, build, CI and production regression checks remain pending.
 - Render cold starts, process-local caches, shared proxy rate-limiting identity, limited monitoring and non-atomic deployments remain known limitations. Automatic rollback is not implemented.
 - Recommendations are content-based; no formal relevance benchmark or independent security audit is claimed.
 
