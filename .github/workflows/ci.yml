@@ -94,3 +94,35 @@ jobs:
 
       - name: Audit frontend dependencies
         run: npm audit --audit-level=high
+
+  deploy-backend:
+    name: Deploy Backend to Render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    needs:
+      - backend
+      - frontend
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development/v2'
+
+    steps:
+
+      - name: Trigger Render deployment
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "Render deployment secret is missing."
+            exit 1
+          fi
+
+          curl --fail --silent --show-error \
+            --max-time 60 \
+            --output /dev/null \
+            --request POST \
+            "${RENDER_DEPLOY_HOOK}&ref=${COMMIT_SHA}"
+
+          echo "Render deployment successfully triggered."
+          echo "Commit: ${COMMIT_SHA}"
