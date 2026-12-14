@@ -11,7 +11,7 @@ A cinematic, explainable movie recommendation system powered by machine learning
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Scikit-learn](https://img.shields.io/badge/Scikit--learn-F7931E?logo=scikitlearn&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
-![Version](https://img.shields.io/badge/Version-2.0--pre--release-D4AF37)
+![Version](https://img.shields.io/badge/Version-2.0.0-D4AF37)
 ![CI](https://github.com/CodeFoodiee/Noir/actions/workflows/ci.yml/badge.svg?branch=development/v2)
 ![Vercel](https://img.shields.io/badge/Frontend-Vercel-000000?logo=vercel)
 ![Render](https://img.shields.io/badge/Backend-Render-46E3B7?logo=render&logoColor=black)
@@ -30,7 +30,7 @@ Noir is a content-based movie discovery platform that recommends films using the
 
 Version 2 separates the machine learning and API layer from the presentation layer, replacing the original Streamlit interface with React and FastAPI. It combines natural language processing, explainable recommendations and a cinematic black-and-gold interface.
 
-> **Development status:** Noir v2 is deployed on Vercel and Render and is undergoing final release validation. The official v2.0.0 Git tag has not yet been published. For the original stable Streamlit version, use the [`v1.0.0` tag](https://github.com/CodeFoodiee/Noir/tree/v1.0.0).
+> **Version 2.0.0:** This edition is deployed on Vercel and Render. The release is prepared on `development/v2`; the versioned GitHub release becomes available when the `v2.0.0` tag is published. For the original stable Streamlit version, use the [`v1.0.0` tag](https://github.com/CodeFoodiee/Noir/tree/v1.0.0).
 
 ## Features
 
@@ -137,7 +137,7 @@ These explanations describe common movie characteristics. They do not represent 
 | Production homepage Lighthouse, desktop and mobile (2026-12-14, before the latest UI changes) | 100 / 100 / 100 / 100 each |
 | Production Schema.org WebApplication validation (2026-12-14) | 0 errors, 0 warnings |
 
-These are development observations, not controlled load tests or service-level guarantees. Cache state, upstream latency, hosting cold starts and network conditions differ between samples. The initial cloud request may include instance startup; its exact components were not isolated. Lighthouse scores are ordered as Performance, Accessibility, Best Practices and SEO. The production results are laboratory measurements from Google PageSpeed Insights before the latest search and animation changes; a new audit is required after deployment. No real-user field data was available in that report. Homepage audits do not certify whole-application accessibility or backend responsiveness. Schema validation does not establish search engine indexing.
+These are development observations, not controlled load tests or service-level guarantees. Cache state, upstream latency, hosting cold starts and network conditions differ between samples. The initial cloud request may include instance startup; its exact components were not isolated. Lighthouse scores are ordered as Performance, Accessibility, Best Practices and SEO. The production results are laboratory measurements from Google PageSpeed Insights before the latest search and animation changes; a repeat audit after the latest UI deployment was reported complete, but its numerical results have not been supplied. The earlier scores are retained as historical evidence only. No real-user field data was available in that report. Homepage audits do not certify whole-application accessibility or backend responsiveness. Schema validation does not establish search engine indexing.
 
 ## Project Structure
 
@@ -314,7 +314,7 @@ npm run lint
 npm run build
 ```
 
-CI has also recorded successful backend and frontend validation runs. The production smoke test was reported as 11/11 passed, and the manual VoiceOver checklist as 12/12 passed. The URL-navigation regression checklist was also reported as 12/12 passed. The latest desktop and mobile animation behaviour has been accepted during manual testing; final lint, build and post-deployment regression checks remain pending. These are recorded checks rather than guarantees of complete browser or accessibility coverage.
+CI has also recorded successful backend and frontend validation runs. The production smoke test was reported as 11/11 passed, and the manual VoiceOver checklist as 12/12 passed. The URL-navigation regression checklist was also reported as 12/12 passed. The maintainer confirmed the latest UI pull request validation and deployment, followed by 10/10 passing production regression checks covering instant discovery, responsive docking, animations, navigation and recommendations. These are recorded checks rather than guarantees of complete browser or accessibility coverage.
 
 ## Deployment and CI/CD
 
@@ -335,7 +335,7 @@ flowchart TD
     G --> H[Deploy frontend to Vercel]
 ```
 
-The workflow runs pytest, dependency consistency checks, pip-audit, ESLint, production builds and npm vulnerability auditing. The npm audit blocks high and critical findings. Deployment jobs are restricted to pushes to `development/v2` after validation succeeds. Render uses a commit-specific deploy hook; Vercel builds and deploys production artifacts. Revision-aware health polling has successfully verified an earlier deployed revision. The latest UI changes still require their own merged-revision deployment verification.
+The workflow runs pytest, dependency consistency checks, pip-audit, ESLint, production builds and npm vulnerability auditing. The npm audit blocks high and critical findings. Deployment jobs are restricted to pushes to `development/v2` after validation succeeds. Render uses a commit-specific deploy hook; Vercel builds and deploys production artifacts. Revision-aware health polling has successfully verified an earlier deployed revision. All four workflow jobs for the latest UI merge were reported successful by the maintainer. Verify the subsequent release-documentation merge and matching health commit before tagging.
 
 Keep Render automatic deployments disabled and Vercel Git integration disconnected when using this workflow. Deployment credentials belong in GitHub Actions secrets, not the repository. Use feature branches and pull requests; ruleset enforcement is subject to GitHub plan availability and must be verified separately.
 
@@ -422,7 +422,8 @@ The commands above use macOS/Linux syntax. Refer to the original README for vers
 |---|---|
 | `main` | Original stable application during v2 development |
 | `v1.0.0` | Original versioned Streamlit release |
-| `development/v2` | React + FastAPI development |
+| `development/v2` | React + FastAPI development and deployment |
+| `v2.0.0` | Versioned React + FastAPI release (available after tag publication) |
 
 ## Current Limitations
 
@@ -434,7 +435,7 @@ The commands above use macOS/Linux syntax. Refer to the original README for vers
 - In-memory caches and rate limits reset on process restart and are not shared across workers.
 - Public-client rate limiting remains limited by proxy identification.
 - No automatic cross-provider rollback or atomic deployment.
-- Production Lighthouse re-auditing and revision verification for the latest UI changes remain pending. Earlier homepage audits and structured-data validation passed; effective branch ruleset enforcement and actual search engine indexing are not independently established.
+- The final Lighthouse re-audit was reported complete; its exact scores have not been recorded here. Earlier homepage audits and structured-data validation passed. Actual search engine indexing and direct-push rejection have not been independently established.
 - Concurrent-user capacity has not been established by load testing.
 
 ## Roadmap
@@ -442,7 +443,7 @@ The commands above use macOS/Linux syntax. Refer to the original README for vers
 | Version | Direction |
 |---|---|
 | v1 | Original Streamlit-based ML application (released) |
-| v2 | Cinematic React + FastAPI application, cloud hosting and CI/CD (deployed; release preparation) |
+| v2 | Cinematic React + FastAPI application, cloud hosting and CI/CD (v2.0.0 edition) |
 | v3 | Accounts, watchlists, taste preferences and persistent storage |
 | v4 | Hybrid recommendations, collaborative filtering and semantic embeddings |
 | v5 | Conversational AI-assisted movie discovery |
