@@ -1794,8 +1794,8 @@
    ================================== */
 
 .search-input-wrapper:has(input:focus-visible) {
-    outline: 2px solid var(--primary);
-    outline-offset: 3px;
+    border-color: var(--primary);
+    outline: none;
 }
 
 .discover-button:focus-visible {
