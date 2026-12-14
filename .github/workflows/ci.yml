@@ -58,13 +58,6 @@ jobs:
       - name: Audit Python dependencies
         run: python -m pip_audit
 
-      # Temporary deployment safety test
-      - name: Test deployment failure protection
-        run: |
-          echo "Intentional CI failure for deployment safety testing."
-          exit 1
-
-
   frontend:
     name: Frontend Validation
     runs-on: ubuntu-latest
