@@ -97,7 +97,7 @@ jobs:
   deploy-backend:
     name: Deploy Backend to Render
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
 
     needs:
       - backend
@@ -125,6 +125,44 @@ jobs:
 
           echo "Render deployment successfully triggered."
           echo "Commit: ${COMMIT_SHA}"
+
+
+      - name: Verify Render deployment readiness
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+          HEALTH_URL: https://noir-api-i7sp.onrender.com/api/health
+
+        run: |
+          echo "Waiting for the validated backend revision..."
+
+          for attempt in {1..40}; do
+            echo "Health check attempt ${attempt}/40"
+
+            if RESPONSE=$(curl --fail --silent --show-error \
+              --connect-timeout 5 \
+              --max-time 10 \
+              -H "Cache-Control: no-cache" \
+              "$HEALTH_URL"); then
+
+              if echo "$RESPONSE" | jq -e \
+                --arg commit "$COMMIT_SHA" \
+                '.status == "healthy" and
+                 .commit == $commit and
+                 .movies_loaded > 0' > /dev/null; then
+
+                echo "Backend deployment verified successfully."
+                echo "Validated commit: ${COMMIT_SHA}"
+                exit 0
+
+              fi
+            fi
+
+            echo "Expected backend revision is not ready."
+            sleep 10
+          done
+
+          echo "Backend deployment verification timed out."
+          exit 1
 
 
   deploy-frontend:

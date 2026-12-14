@@ -1,4 +1,5 @@
 import logging
+import os
 
 from backend.middleware.security_headers import (
     SecurityHeadersMiddleware
@@ -99,7 +100,8 @@ def health_check():
     return {
         "status": "healthy",
         "service": "Noir API",
-        "movies_loaded": len(app.state.movies)
+        "movies_loaded": len(app.state.movies),
+        "commit": os.getenv("RENDER_GIT_COMMIT", "local")
     }
 
 
